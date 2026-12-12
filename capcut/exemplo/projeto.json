@@ -1,0 +1,22 @@
+{
+  "nome": "Exemplo Claude",
+  "formato": "vertical",
+  "fps": 30,
+
+  "clipes": [
+    { "arquivo": "clipe1.mp4", "cortar_inicio": 1, "cortar_fim": 5, "entrada": "aparecer", "transicao": "dissolver" },
+    { "arquivo": "foto.jpg", "duracao": 3, "entrada": "zoom_entrada", "transicao": "deslizar_esquerda" },
+    { "arquivo": "clipe2.mp4", "duracao": 3, "velocidade": 1.5, "volume": 0, "saida": "sumir" }
+  ],
+
+  "textos": [
+    { "texto": "SEU TITULO AQUI", "inicio": 0, "duracao": 3, "posicao": "topo",
+      "tamanho": 14, "cor": "#FFFFFF", "contorno": "#000000", "entrada": "zoom", "saida": "sumir" },
+    { "texto": "Siga para mais!", "inicio": 7, "duracao": 2, "posicao": "centro",
+      "tamanho": 10, "cor": "#000000", "fundo": "#FFCC00", "entrada": "subir" }
+  ],
+
+  "legendas": "legendas.srt",
+
+  "musica": { "arquivo": "musica.mp3", "volume": 0.3, "fade_entrada": 1, "fade_saida": 2 }
+}

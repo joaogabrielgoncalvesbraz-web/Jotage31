@@ -1,0 +1,337 @@
+"""Gera um rascunho (projeto) do CapCut a partir de um arquivo projeto.json.
+
+Uso:
+    python gerar_rascunho.py projeto.json
+    python gerar_rascunho.py projeto.json --pasta "C:\\caminho\\dos\\rascunhos"
+    python gerar_rascunho.py projeto.json --substituir
+
+Depois de rodar, abra o CapCut: o rascunho aparece na lista de projetos.
+"""
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+try:
+    import pycapcut as cc
+    from pycapcut import (TrackType, TransitionType, IntroType, OutroType,
+                          TextIntro, TextOutro, ClipSettings, TextStyle,
+                          TextBorder, TextBackground, VideoMaterial, AudioMaterial)
+except ImportError:
+    sys.exit("Falta instalar a biblioteca. Rode:  pip install -r requirements.txt")
+
+
+# --------------------------------------------------------------------------
+# Apelidos em portugues para efeitos gratuitos do CapCut.
+# Tambem da para usar o nome interno exato da biblioteca (ex.: "叠化").
+# --------------------------------------------------------------------------
+TRANSICOES = {
+    "dissolver": "叠化",
+    "aproximar": "推近",
+    "afastar": "拉远",
+    "deslizar_esquerda": "左移",
+    "deslizar_direita": "右移",
+    "subir": "向上",
+    "descer": "向下",
+    "flash_branco": "White_Flash",
+    "dobrar": "Fold_Over",
+    "virar": "Cutout_Flip",
+    "desfoque": "横向模糊",
+}
+
+ANIMACOES_ENTRADA_CLIPE = {
+    "aparecer": "渐显",
+    "zoom_entrada": "放大",
+    "zoom_saida": "缩小",
+    "zoom_rapido": "动感放大",
+    "desfoque": "模糊渐显",
+}
+
+ANIMACOES_SAIDA_CLIPE = {
+    "sumir": "渐隐",
+    "zoom_entrada": "放大",
+    "zoom_saida": "缩小",
+}
+
+ANIMACOES_ENTRADA_TEXTO = {
+    "aparecer": "渐显",
+    "digitar": "打字机_I",
+    "zoom": "放大",
+    "subir": "向上滑动",
+}
+
+ANIMACOES_SAIDA_TEXTO = {
+    "sumir": "渐隐",
+    "zoom": "缩小",
+    "descer": "向下滑动",
+}
+
+FORMATOS = {
+    "vertical": (1080, 1920),     # Reels, TikTok, Shorts, Stories
+    "horizontal": (1920, 1080),   # YouTube
+    "quadrado": (1080, 1080),     # Feed do Instagram
+    "retrato": (1080, 1350),      # Feed 4:5
+}
+
+POSICOES_TEXTO = {
+    "topo": 0.7,
+    "centro": 0.0,
+    "baixo": -0.7,
+}
+
+
+def erro(msg):
+    sys.exit(f"\nERRO: {msg}")
+
+
+def buscar_efeito(enum_cls, nome, apelidos, tipo):
+    """Acha um efeito pelo apelido em portugues ou pelo nome interno."""
+    if not nome:
+        return None
+    chave = apelidos.get(nome.lower().strip(), nome)
+    for candidato in (chave, chave.replace(" ", "_")):
+        if candidato in enum_cls.__members__:
+            return enum_cls[candidato]
+    for membro in enum_cls:
+        if membro.value.name.strip().lower() == chave.strip().lower():
+            return membro
+    opcoes = ", ".join(sorted(apelidos))
+    erro(f"{tipo} '{nome}' nao encontrado(a). Opcoes em portugues: {opcoes}")
+
+
+def segundos(valor, campo):
+    """Aceita 3, 2.5, "2.5s", "1m30s" ou "00:01:30" e devolve microssegundos."""
+    if valor is None:
+        return None
+    if isinstance(valor, (int, float)):
+        return int(round(valor * 1_000_000))
+    texto = str(valor).strip()
+    if ":" in texto:
+        partes = [float(p) for p in texto.split(":")]
+        total = 0.0
+        for p in partes:
+            total = total * 60 + p
+        return int(round(total * 1_000_000))
+    try:
+        return cc.tim(texto)
+    except Exception:
+        erro(f"Tempo invalido em '{campo}': {valor!r}. Use 3, 2.5, \"1m30s\" ou \"00:01:30\".")
+
+
+def cor_hex(cor, campo):
+    """'#FFCC00' -> (1.0, 0.8, 0.0)"""
+    cor = cor.lstrip("#")
+    if len(cor) != 6:
+        erro(f"Cor invalida em '{campo}': use o formato #RRGGBB, ex.: #FFFFFF")
+    return tuple(int(cor[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def resolver_arquivo(caminho, base, campo):
+    p = Path(os.path.expandvars(os.path.expanduser(caminho)))
+    if not p.is_absolute():
+        p = base / p
+    if not p.exists():
+        erro(f"Arquivo nao encontrado em '{campo}': {p}")
+    return str(p.resolve())
+
+
+def pasta_padrao_capcut():
+    """Onde o CapCut guarda os rascunhos, conforme o sistema."""
+    candidatos = []
+    if sys.platform == "win32":
+        local = os.environ.get("LOCALAPPDATA", "")
+        candidatos.append(Path(local) / "CapCut" / "User Data" / "Projects" / "com.lveditor.draft")
+    elif sys.platform == "darwin":
+        candidatos.append(Path.home() / "Movies" / "CapCut" / "User Data" / "Projects" / "com.lveditor.draft")
+    for c in candidatos:
+        if c.exists():
+            return c
+    return None
+
+
+def montar(projeto, base, pasta_rascunhos, substituir):
+    nome = projeto.get("nome") or erro("Falta o campo 'nome' no projeto.json")
+
+    formato = projeto.get("formato", "vertical")
+    if isinstance(formato, dict):
+        largura, altura = formato["largura"], formato["altura"]
+    elif formato in FORMATOS:
+        largura, altura = FORMATOS[formato]
+    else:
+        erro(f"Formato '{formato}' invalido. Use: {', '.join(FORMATOS)} "
+             f"ou {{\"largura\": 1080, \"altura\": 1920}}")
+    fps = int(projeto.get("fps", 30))
+
+    pasta = cc.DraftFolder(str(pasta_rascunhos))
+    if pasta.has_draft(nome) and not substituir:
+        erro(f"Ja existe um rascunho chamado '{nome}'. Mude o nome ou rode com --substituir.")
+    script = pasta.create_draft(nome, largura, altura, fps, allow_replace=substituir)
+
+    # ---------------- Clipes (trilha principal, um atras do outro) ----------
+    clipes = projeto.get("clipes") or erro("O projeto precisa de pelo menos um item em 'clipes'.")
+    script.add_track(TrackType.video)
+    cursor = 0
+    segmentos = []
+    for i, c in enumerate(clipes, 1):
+        campo = f"clipes[{i}]"
+        arquivo = resolver_arquivo(c.get("arquivo") or erro(f"Falta 'arquivo' em {campo}"), base, campo)
+        material = VideoMaterial(arquivo)
+        e_foto = material.material_type == "photo"
+
+        inicio = segundos(c.get("cortar_inicio", 0), campo) or 0
+        velocidade = float(c.get("velocidade", 1.0))
+        dur = segundos(c.get("duracao"), campo)
+        fim = segundos(c.get("cortar_fim"), campo)
+
+        if e_foto:
+            dur = dur or 3_000_000
+            fonte = cc.Timerange(0, dur)
+        else:
+            if fim is None:
+                fim = material.duration if dur is None else inicio + round(dur * velocidade)
+            if fim > material.duration:
+                erro(f"{campo}: o corte vai ate {fim / 1e6:.2f}s, mas o video tem "
+                     f"so {material.duration / 1e6:.2f}s.")
+            if fim <= inicio:
+                erro(f"{campo}: 'cortar_fim' precisa ser maior que 'cortar_inicio'.")
+            fonte = cc.Timerange(inicio, fim - inicio)
+
+        duracao_final = round(fonte.duration / velocidade)
+        seg = cc.VideoSegment(
+            material,
+            cc.Timerange(cursor, duracao_final),
+            source_timerange=fonte,
+            speed=velocidade if not e_foto else None,
+            volume=float(c.get("volume", 1.0)),
+            clip_settings=ClipSettings(scale_x=float(c.get("zoom", 1.0)),
+                                       scale_y=float(c.get("zoom", 1.0))),
+        )
+        if c.get("entrada"):
+            seg.add_animation(buscar_efeito(IntroType, c["entrada"], ANIMACOES_ENTRADA_CLIPE,
+                                            "Animacao de entrada"))
+        if c.get("saida"):
+            seg.add_animation(buscar_efeito(OutroType, c["saida"], ANIMACOES_SAIDA_CLIPE,
+                                            "Animacao de saida"))
+        if c.get("transicao") and i < len(clipes):
+            seg.add_transition(buscar_efeito(TransitionType, c["transicao"], TRANSICOES, "Transicao"))
+        if c.get("fundo_desfocado"):
+            seg.add_background_filling("blur", 0.0625)
+
+        segmentos.append(seg)
+        cursor += duracao_final
+
+    for seg in segmentos:
+        script.add_segment(seg)
+    duracao_total = cursor
+
+    # ---------------- Textos ----------------------------------------------
+    textos = projeto.get("textos", [])
+    if textos:
+        script.add_track(TrackType.text, "textos")
+    for i, t in enumerate(textos, 1):
+        campo = f"textos[{i}]"
+        inicio = segundos(t.get("inicio", 0), campo)
+        dur = segundos(t.get("duracao", 3), campo)
+        pos = t.get("posicao", "centro")
+        y = POSICOES_TEXTO.get(pos, pos) if isinstance(pos, str) else float(pos)
+        if isinstance(y, str):
+            erro(f"{campo}: posicao '{pos}' invalida. Use topo, centro, baixo ou um numero de -1 a 1.")
+
+        borda = None
+        if t.get("contorno"):
+            borda = TextBorder(color=cor_hex(t["contorno"], campo), width=40.0)
+        fundo = None
+        if t.get("fundo"):
+            fundo = TextBackground(color=t["fundo"], alpha=float(t.get("fundo_opacidade", 1.0)),
+                                   round_radius=0.3)
+
+        seg = cc.TextSegment(
+            t.get("texto") or erro(f"Falta 'texto' em {campo}"),
+            cc.Timerange(inicio, dur),
+            style=TextStyle(size=float(t.get("tamanho", 10)),
+                            bold=bool(t.get("negrito", True)),
+                            color=cor_hex(t.get("cor", "#FFFFFF"), campo),
+                            align=1, auto_wrapping=True),
+            clip_settings=ClipSettings(transform_y=y),
+            border=borda,
+            background=fundo,
+        )
+        if t.get("entrada"):
+            seg.add_animation(buscar_efeito(TextIntro, t["entrada"], ANIMACOES_ENTRADA_TEXTO,
+                                            "Animacao de texto"))
+        if t.get("saida"):
+            seg.add_animation(buscar_efeito(TextOutro, t["saida"], ANIMACOES_SAIDA_TEXTO,
+                                            "Animacao de texto"))
+        script.add_segment(seg, "textos")
+
+    # ---------------- Legendas .srt ---------------------------------------
+    if projeto.get("legendas"):
+        srt = resolver_arquivo(projeto["legendas"], base, "legendas")
+        script.import_srt(srt, "legendas",
+                          text_style=TextStyle(size=7, bold=True, align=1, auto_wrapping=True),
+                          clip_settings=ClipSettings(transform_y=-0.6))
+
+    # ---------------- Musica / narracao -----------------------------------
+    for chave in ("musica", "narracao"):
+        a = projeto.get(chave)
+        if not a:
+            continue
+        arquivo = resolver_arquivo(a.get("arquivo") or erro(f"Falta 'arquivo' em '{chave}'"),
+                                   base, chave)
+        material = AudioMaterial(arquivo)
+        inicio_no_video = segundos(a.get("inicio", 0), chave)
+        corte = segundos(a.get("cortar_inicio", 0), chave)
+        disponivel = material.duration - corte
+        if disponivel <= 0:
+            erro(f"'{chave}': 'cortar_inicio' passa do fim do audio.")
+        # por padrao, a musica acaba junto com o video
+        dur = min(disponivel, max(duracao_total - inicio_no_video, 1))
+        if a.get("duracao") is not None:
+            dur = min(disponivel, segundos(a["duracao"], chave))
+        seg = cc.AudioSegment(material, cc.Timerange(inicio_no_video, dur),
+                              source_timerange=cc.Timerange(corte, dur),
+                              volume=float(a.get("volume", 1.0 if chave == "narracao" else 0.4)))
+        fi, fo = a.get("fade_entrada", 0), a.get("fade_saida", 1 if chave == "musica" else 0)
+        if fi or fo:
+            seg.add_fade(segundos(fi, chave), segundos(fo, chave))
+        script.add_track(TrackType.audio, chave)
+        script.add_segment(seg, chave)
+
+    script.save()
+    return Path(pasta_rascunhos) / nome, duracao_total
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Gera um rascunho do CapCut a partir de um projeto.json")
+    ap.add_argument("projeto", help="caminho do projeto.json")
+    ap.add_argument("--pasta", help="pasta de rascunhos do CapCut (detectada sozinha no Windows/Mac)")
+    ap.add_argument("--substituir", action="store_true", help="sobrescreve um rascunho com o mesmo nome")
+    args = ap.parse_args()
+
+    caminho = Path(args.projeto).resolve()
+    if not caminho.exists():
+        erro(f"Nao achei o arquivo {caminho}")
+    try:
+        projeto = json.loads(caminho.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        erro(f"O {caminho.name} tem um erro de formatacao na linha {e.lineno}: {e.msg}")
+
+    pasta = Path(args.pasta) if args.pasta else (Path(projeto["pasta_rascunhos"])
+                                                 if projeto.get("pasta_rascunhos")
+                                                 else pasta_padrao_capcut())
+    if pasta is None:
+        erro("Nao achei a pasta de rascunhos do CapCut. Informe com --pasta. "
+             "No CapCut: Configuracoes > Projetos > Local dos rascunhos.")
+    if not pasta.exists():
+        erro(f"A pasta de rascunhos nao existe: {pasta}")
+
+    destino, dur = montar(projeto, caminho.parent, pasta, args.substituir)
+    print(f"\nPronto! Rascunho criado: {destino}")
+    print(f"Duracao: {dur / 1e6:.1f}s")
+    print("Abra (ou reabra) o CapCut: o projeto aparece na lista da tela inicial.")
+
+
+if __name__ == "__main__":
+    main()

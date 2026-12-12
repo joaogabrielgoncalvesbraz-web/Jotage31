@@ -1,0 +1,7 @@
+1
+00:00:00,500 --> 00:00:03,000
+Ola, esse video foi montado pelo Claude!
+
+2
+00:00:03,200 --> 00:00:06,000
+Tudo gerado por codigo.
