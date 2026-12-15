@@ -218,8 +218,36 @@ def criar_reverso_suave(arquivo, ini, dur_fonte, dur_alvo, base, indice, fps=30,
     return str(destino)
 
 
+def criar_trecho(arquivo, ini, dur, base, indice, pb=False, borrao=False):
+    """Copia um trecho do video ja em preto e branco e/ou com desfoque de movimento.
+
+    Os filtros de preto e branco do CapCut sao pagos; assim fica gratis e igual a previa.
+    """
+    pasta = base / "reversos"
+    pasta.mkdir(exist_ok=True)
+    origem = Path(arquivo)
+    destino = pasta / (f"{origem.stem}_{indice}_trecho_{ini:.2f}_{dur:.2f}"
+                       f"{'_pb' if pb else ''}{'_borrao' if borrao else ''}.mp4")
+    if destino.exists():
+        return str(destino)
+    filtros = []
+    if borrao:
+        filtros.append("tmix=frames=3")
+    if pb:
+        filtros.append("hue=s=0,eq=contrast=1.15")
+    filtros.append("format=yuv420p")
+    cmd = [caminho_ffmpeg(), "-v", "error", "-y", "-ss", f"{ini:.3f}", "-t", f"{dur:.3f}",
+           "-i", str(origem), "-vf", ",".join(filtros), "-an",
+           "-c:v", "libx264", "-crf", "16", "-preset", "fast", str(destino)]
+    resultado = subprocess.run(cmd, capture_output=True, text=True)
+    if resultado.returncode != 0 or not destino.exists():
+        destino.unlink(missing_ok=True)
+        erro(f"Falha ao tratar o trecho de {origem.name}: {resultado.stderr.strip()[-300:]}")
+    return str(destino)
+
+
 def criar_pingpong(arquivo, ini, dur_fonte, dur_alvo, base, indice, fps=30,
-                   viradas=4, zoom_virada=0.07):
+                   viradas=4, zoom_virada=0.07, borrao=False):
     """Reverso estilo ping-pong: um trecho curto vai e volta varias vezes.
 
     `viradas` = quantas metades (vai, volta, vai, volta...). Cada metade dura
@@ -230,13 +258,14 @@ def criar_pingpong(arquivo, ini, dur_fonte, dur_alvo, base, indice, fps=30,
     pasta.mkdir(exist_ok=True)
     origem = Path(arquivo)
     destino = pasta / (f"{origem.stem}_{indice}_pingpong_{ini:.2f}_{dur_fonte:.2f}_"
-                       f"{dur_alvo:.2f}_{viradas}_{zoom_virada:.2f}.mp4")
+                       f"{dur_alvo:.2f}_{viradas}_{zoom_virada:.2f}{'_borrao' if borrao else ''}.mp4")
     if destino.exists():
         return str(destino)
     print(f"Criando reverso ping-pong de {origem.name} ({ini:.2f}s a {ini + dur_fonte:.2f}s)...")
     meia = dur_alvo / viradas
     fator = meia / dur_fonte
-    partes = [f"[0:v]setpts=PTS-STARTPTS,split={viradas}" + "".join(f"[s{i}]" for i in range(viradas))]
+    pre = "tmix=frames=3," if borrao else ""
+    partes = [f"[0:v]{pre}setpts=PTS-STARTPTS,split={viradas}" + "".join(f"[s{i}]" for i in range(viradas))]
     for i in range(viradas):
         rev = "reverse," if i % 2 else ""
         partes.append(f"[s{i}]{rev}setpts=(PTS-STARTPTS)*{fator:.6f}[p{i}]")
@@ -333,6 +362,12 @@ def montar(projeto, base, pasta_rascunhos, substituir):
         if modo and modo not in MODOS_REVERSO:
             erro(f"{campo}: reverso '{modo}' invalido. Use: true, {', '.join(MODOS_REVERSO)}")
 
+        if not modo and not e_foto and (c.get("preto_e_branco") or c.get("borrao")):
+            caminho = criar_trecho(arquivo, fonte.start / 1e6, fonte.duration / 1e6, base, i,
+                                   pb=bool(c.get("preto_e_branco")), borrao=bool(c.get("borrao")))
+            material = VideoMaterial(caminho)
+            fonte = cc.Timerange(0, min(material.duration, fonte.duration))
+
         partes = [(material, fonte)]
         if modo in ("suave", "pingpong"):
             # 'cortar_inicio'/'cortar_fim' = trecho do lance; 'duracao' = tempo na edit
@@ -347,7 +382,8 @@ def montar(projeto, base, pasta_rascunhos, substituir):
                 caminho = criar_pingpong(arquivo, fonte.start / 1e6, fonte.duration / 1e6,
                                          dur / 1e6, base, i, fps=fps,
                                          viradas=int(c.get("viradas", 4)),
-                                         zoom_virada=float(c.get("zoom_virada", 0.07)))
+                                         zoom_virada=float(c.get("zoom_virada", 0.07)),
+                                         borrao=bool(c.get("borrao")))
             mat_suave = VideoMaterial(caminho)
             partes = [(mat_suave, cc.Timerange(0, min(mat_suave.duration, dur)))]
             velocidade = 1.0
@@ -362,6 +398,11 @@ def montar(projeto, base, pasta_rascunhos, substituir):
             }[modo]
 
         zoom = float(c.get("zoom", 1.0))
+        # 'foco_x': onde o jogador esta na imagem (0 = esquerda, 0.5 = meio, 1 = direita)
+        desloc_x = 0.0
+        if c.get("foco_x") is not None:
+            limite = max(zoom - 1.0, 0.0)  # nao deixa aparecer a borda do video
+            desloc_x = max(-limite, min(limite, (0.5 - float(c["foco_x"])) * 2 * zoom))
         for n, (mat, trecho) in enumerate(partes):
             primeira, ultima = n == 0, n == len(partes) - 1
             duracao_final = round(trecho.duration / velocidade)
@@ -372,7 +413,7 @@ def montar(projeto, base, pasta_rascunhos, substituir):
                 speed=velocidade if not e_foto else None,
                 # o trecho invertido fica sem som (audio ao contrario soa estranho)
                 volume=0.0 if mat is not material else float(c.get("volume", 1.0)),
-                clip_settings=ClipSettings(scale_x=zoom, scale_y=zoom),
+                clip_settings=ClipSettings(scale_x=zoom, scale_y=zoom, transform_x=desloc_x),
             )
             if primeira and c.get("entrada"):
                 seg.add_animation(buscar_efeito(IntroType, c["entrada"], ANIMACOES_ENTRADA_CLIPE,

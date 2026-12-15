@@ -72,6 +72,9 @@ Copie a pasta `exemplo`, coloque seus vídeos, fotos e música nela e edite o `p
 | `zoom_virada` | `0.1` | Força do zoom na virada do reverso `"suave"` (0 = sem zoom) |
 | `flash_na_virada` | `true` | Flash branco no momento em que o reverso começa a voltar |
 | `duracao_transicao` | `0.15` | Duração da transição, em segundos (padrão: a do CapCut) |
+| `foco_x` | `0.3` | Onde o jogador está na imagem (0 = esquerda, 0.5 = meio, 1 = direita). O enquadramento é movido para deixar ele no centro (funciona junto com `zoom`) |
+| `preto_e_branco` | `true` | Deixa o clipe em preto e branco (o gerador cria a cópia, sem usar filtro pago do CapCut) |
+| `borrao` | `true` | Desfoque de movimento, para partes rápidas ficarem fluidas |
 | `fundo_desfocado` | `true` | Preenche as bordas com fundo desfocado (útil para vídeo horizontal num projeto vertical) |
 
 #### Cada texto
