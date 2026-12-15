@@ -346,17 +346,6 @@
       "fundo": "#FFFFFF"
     },
     {
-      "texto": "NEYMAR JR",
-      "inicio": 24.2,
-      "duracao": 2.6,
-      "posicao": -0.35,
-      "tamanho": 16,
-      "cor": "#FFFFFF",
-      "contorno": "#000000",
-      "entrada": "zoom",
-      "saida": "sumir"
-    },
-    {
       "texto": "@JGEDITS",
       "inicio": 24.5,
       "duracao": 2.3,

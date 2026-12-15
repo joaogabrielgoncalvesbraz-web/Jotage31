@@ -5,7 +5,7 @@
 - **0:00 a 0:08, a queda:** preto e branco e câmera lenta (ajoelhado chorando, olhando pro céu, a taça como lembrança).
 - **0:08,25, o drop:** a cor volta e entra o **shake**, porque ele "voltou mais forte".
 - **Depois do drop:** o ritmo varia, com **rajadas de um corte por batida**, reversos **ping-pong**, uma cena longa para respirar e de novo rajada. No clímax, os lances mais fortes se repetem.
-- **Final:** coração do PSG com "NEYMAR JR" e **@JGEDITS**.
+- **Final:** coração do PSG com **@JGEDITS**.
 - O Neymar fica **centralizado** em cada cena, as partes rápidas têm **desfoque de movimento** e o texto com fundo branco fica no topo o vídeo todo.
 
 A edit usa o trecho de **1:11,5 até 1:38,5** da música.
