@@ -11,6 +11,8 @@ Depois de rodar, abra o CapCut: o rascunho aparece na lista de projetos.
 import argparse
 import json
 import os
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -137,6 +139,47 @@ def resolver_arquivo(caminho, base, campo):
     return str(p.resolve())
 
 
+MODOS_REVERSO = ("vai_e_volta", "so_volta", "bumerangue")
+
+
+def caminho_ffmpeg():
+    """Usa o FFmpeg que vem junto com o pacote imageio-ffmpeg (sem instalar nada a mais)."""
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        achado = shutil.which("ffmpeg")
+        if achado:
+            return achado
+    erro("Para o reverso preciso do FFmpeg. Rode:  pip install -r requirements.txt")
+
+
+def criar_reverso(arquivo, fonte, base, indice):
+    """Corta o trecho do clipe e salva uma copia tocando de tras para frente.
+
+    O arquivo vai para a pasta 'reversos', ao lado do projeto.json. Nao apague
+    essa pasta: o CapCut le o video invertido direto dela.
+    """
+    pasta = base / "reversos"
+    pasta.mkdir(exist_ok=True)
+    origem = Path(arquivo)
+    ini, dur = fonte.start / 1e6, fonte.duration / 1e6
+    destino = pasta / f"{origem.stem}_{indice}_reverso_{ini:.2f}_{dur:.2f}.mp4"
+    if destino.exists():
+        return str(destino)
+    print(f"Criando reverso de {origem.name} ({ini:.2f}s a {ini + dur:.2f}s)...")
+    cmd = [caminho_ffmpeg(), "-v", "error", "-y", "-ss", f"{ini:.3f}", "-t", f"{dur:.3f}",
+           "-i", str(origem), "-vf", "reverse", "-an",
+           "-c:v", "libx264", "-crf", "16", "-preset", "fast", "-pix_fmt", "yuv420p",
+           str(destino)]
+    resultado = subprocess.run(cmd, capture_output=True, text=True)
+    if resultado.returncode != 0 or not destino.exists():
+        destino.unlink(missing_ok=True)
+        erro(f"Falha ao criar o reverso de {origem.name}: {resultado.stderr.strip()[-300:]}\n"
+             "Dica: trechos curtos (1 a 5s) funcionam melhor.")
+    return str(destino)
+
+
 def pasta_padrao_capcut():
     """Onde o CapCut guarda os rascunhos, conforme o sistema."""
     candidatos = []
@@ -198,29 +241,55 @@ def montar(projeto, base, pasta_rascunhos, substituir):
                 erro(f"{campo}: 'cortar_fim' precisa ser maior que 'cortar_inicio'.")
             fonte = cc.Timerange(inicio, fim - inicio)
 
-        duracao_final = round(fonte.duration / velocidade)
-        seg = cc.VideoSegment(
-            material,
-            cc.Timerange(cursor, duracao_final),
-            source_timerange=fonte,
-            speed=velocidade if not e_foto else None,
-            volume=float(c.get("volume", 1.0)),
-            clip_settings=ClipSettings(scale_x=float(c.get("zoom", 1.0)),
-                                       scale_y=float(c.get("zoom", 1.0))),
-        )
-        if c.get("entrada"):
-            seg.add_animation(buscar_efeito(IntroType, c["entrada"], ANIMACOES_ENTRADA_CLIPE,
-                                            "Animacao de entrada"))
-        if c.get("saida"):
-            seg.add_animation(buscar_efeito(OutroType, c["saida"], ANIMACOES_SAIDA_CLIPE,
-                                            "Animacao de saida"))
-        if c.get("transicao") and i < len(clipes):
-            seg.add_transition(buscar_efeito(TransitionType, c["transicao"], TRANSICOES, "Transicao"))
-        if c.get("fundo_desfocado"):
-            seg.add_background_filling("blur", 0.0625)
+        # Monta as partes do clipe: normal, ou com reverso (vai e volta)
+        modo = c.get("reverso", False)
+        if modo is True:
+            modo = "vai_e_volta"
+        if modo and e_foto:
+            erro(f"{campo}: 'reverso' so funciona com video, nao com foto.")
+        if modo and modo not in MODOS_REVERSO:
+            erro(f"{campo}: reverso '{modo}' invalido. Use: true, {', '.join(MODOS_REVERSO)}")
 
-        segmentos.append(seg)
-        cursor += duracao_final
+        partes = [(material, fonte)]
+        if modo:
+            caminho_rev = criar_reverso(arquivo, fonte, base, i)
+            mat_rev = VideoMaterial(caminho_rev)
+            rev = (mat_rev, cc.Timerange(0, min(mat_rev.duration, fonte.duration)))
+            partes = {
+                "vai_e_volta": [partes[0], rev],
+                "so_volta": [rev],
+                "bumerangue": [partes[0], rev, partes[0]],
+            }[modo]
+
+        zoom = float(c.get("zoom", 1.0))
+        for n, (mat, trecho) in enumerate(partes):
+            primeira, ultima = n == 0, n == len(partes) - 1
+            duracao_final = round(trecho.duration / velocidade)
+            seg = cc.VideoSegment(
+                mat,
+                cc.Timerange(cursor, duracao_final),
+                source_timerange=trecho,
+                speed=velocidade if not e_foto else None,
+                # o trecho invertido fica sem som (audio ao contrario soa estranho)
+                volume=0.0 if mat is not material else float(c.get("volume", 1.0)),
+                clip_settings=ClipSettings(scale_x=zoom, scale_y=zoom),
+            )
+            if primeira and c.get("entrada"):
+                seg.add_animation(buscar_efeito(IntroType, c["entrada"], ANIMACOES_ENTRADA_CLIPE,
+                                                "Animacao de entrada"))
+            if ultima and c.get("saida"):
+                seg.add_animation(buscar_efeito(OutroType, c["saida"], ANIMACOES_SAIDA_CLIPE,
+                                                "Animacao de saida"))
+            if not ultima and c.get("flash_na_virada"):
+                seg.add_transition(TransitionType.White_Flash, duration="0.3s")
+            if ultima and c.get("transicao") and i < len(clipes):
+                seg.add_transition(buscar_efeito(TransitionType, c["transicao"], TRANSICOES,
+                                                 "Transicao"))
+            if c.get("fundo_desfocado"):
+                seg.add_background_filling("blur", 0.0625)
+
+            segmentos.append(seg)
+            cursor += duracao_final
 
     for seg in segmentos:
         script.add_segment(seg)

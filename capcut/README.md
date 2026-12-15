@@ -36,7 +36,7 @@ python gerar_rascunho.py exemplo/projeto.json --pasta "C:\Users\SEU_USUARIO\AppD
 
 Copie a pasta `exemplo`, coloque seus vídeos, fotos e música nela e edite o `projeto.json`. Os caminhos dos arquivos podem ser relativos ao `projeto.json`.
 
-> ⚠️ Não mova nem apague os arquivos de mídia depois de gerar o rascunho: o CapCut lê direto deles.
+> ⚠️ Não mova nem apague os arquivos de mídia depois de gerar o rascunho: o CapCut lê direto deles. Isso vale também para a pasta `reversos`, que o script cria ao lado do `projeto.json` quando você usa o reverso.
 
 ### Campos do `projeto.json`
 
@@ -67,6 +67,8 @@ Copie a pasta `exemplo`, coloque seus vídeos, fotos e música nela e edite o `p
 | `entrada` | `"aparecer"` | `aparecer`, `zoom_entrada`, `zoom_saida`, `zoom_rapido`, `desfoque` |
 | `saida` | `"sumir"` | `sumir`, `zoom_entrada`, `zoom_saida` |
 | `transicao` | `"dissolver"` | Transição para o **próximo** clipe: `dissolver`, `aproximar`, `afastar`, `deslizar_esquerda`, `deslizar_direita`, `subir`, `descer`, `flash_branco`, `dobrar`, `virar`, `desfoque` |
+| `reverso` | `true` | Efeito reverso: `true` ou `"vai_e_volta"` (toca e volta de trás para frente), `"bumerangue"` (vai, volta, vai) ou `"so_volta"` (só de trás para frente). O trecho invertido fica sem som |
+| `flash_na_virada` | `true` | Flash branco no momento em que o reverso começa a voltar |
 | `fundo_desfocado` | `true` | Preenche as bordas com fundo desfocado (útil para vídeo horizontal num projeto vertical) |
 
 #### Cada texto
