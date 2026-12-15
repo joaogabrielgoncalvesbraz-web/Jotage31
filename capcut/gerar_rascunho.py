@@ -139,7 +139,7 @@ def resolver_arquivo(caminho, base, campo):
     return str(p.resolve())
 
 
-MODOS_REVERSO = ("vai_e_volta", "suave", "so_volta", "bumerangue")
+MODOS_REVERSO = ("vai_e_volta", "suave", "pingpong", "so_volta", "bumerangue")
 
 
 def caminho_ffmpeg():
@@ -215,6 +215,44 @@ def criar_reverso_suave(arquivo, ini, dur_fonte, dur_alvo, base, indice, fps=30,
     if resultado.returncode != 0 or not destino.exists():
         destino.unlink(missing_ok=True)
         erro(f"Falha ao criar o reverso suave de {origem.name}: {resultado.stderr.strip()[-300:]}")
+    return str(destino)
+
+
+def criar_pingpong(arquivo, ini, dur_fonte, dur_alvo, base, indice, fps=30,
+                   viradas=4, zoom_virada=0.07):
+    """Reverso estilo ping-pong: um trecho curto vai e volta varias vezes.
+
+    `viradas` = quantas metades (vai, volta, vai, volta...). Cada metade dura
+    dur_alvo/viradas; com a musica a 120 BPM e 1s de cena, 4 metades = 1 por
+    meia batida. A cada virada tem um zoom de impacto rapido.
+    """
+    pasta = base / "reversos"
+    pasta.mkdir(exist_ok=True)
+    origem = Path(arquivo)
+    destino = pasta / (f"{origem.stem}_{indice}_pingpong_{ini:.2f}_{dur_fonte:.2f}_"
+                       f"{dur_alvo:.2f}_{viradas}_{zoom_virada:.2f}.mp4")
+    if destino.exists():
+        return str(destino)
+    print(f"Criando reverso ping-pong de {origem.name} ({ini:.2f}s a {ini + dur_fonte:.2f}s)...")
+    meia = dur_alvo / viradas
+    fator = meia / dur_fonte
+    partes = [f"[0:v]setpts=PTS-STARTPTS,split={viradas}" + "".join(f"[s{i}]" for i in range(viradas))]
+    for i in range(viradas):
+        rev = "reverse," if i % 2 else ""
+        partes.append(f"[s{i}]{rev}setpts=(PTS-STARTPTS)*{fator:.6f}[p{i}]")
+    zoom = (f"zoompan=z='1+{zoom_virada}*exp(-mod(on/{fps}\\,{meia:.4f})/0.06)'"
+            f":d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=hd1080:fps={fps}")
+    partes.append("".join(f"[p{i}]" for i in range(viradas)) +
+                  f"concat=n={viradas}:v=1:a=0,fps={fps},{zoom},"
+                  f"tpad=stop_mode=clone:stop_duration=0.2,trim=duration={dur_alvo:.4f},"
+                  "setpts=PTS-STARTPTS,format=yuv420p[v]")
+    cmd = [caminho_ffmpeg(), "-v", "error", "-y", "-ss", f"{ini:.3f}", "-t", f"{dur_fonte:.3f}",
+           "-i", str(origem), "-filter_complex", ";".join(partes), "-map", "[v]", "-an",
+           "-c:v", "libx264", "-crf", "16", "-preset", "fast", str(destino)]
+    resultado = subprocess.run(cmd, capture_output=True, text=True)
+    if resultado.returncode != 0 or not destino.exists():
+        destino.unlink(missing_ok=True)
+        erro(f"Falha ao criar o ping-pong de {origem.name}: {resultado.stderr.strip()[-300:]}")
     return str(destino)
 
 
@@ -296,14 +334,20 @@ def montar(projeto, base, pasta_rascunhos, substituir):
             erro(f"{campo}: reverso '{modo}' invalido. Use: true, {', '.join(MODOS_REVERSO)}")
 
         partes = [(material, fonte)]
-        if modo == "suave":
+        if modo in ("suave", "pingpong"):
             # 'cortar_inicio'/'cortar_fim' = trecho do lance; 'duracao' = tempo na edit
             if c.get("cortar_fim") is None or dur is None:
-                erro(f"{campo}: o reverso 'suave' precisa de 'cortar_inicio', 'cortar_fim' e "
+                erro(f"{campo}: o reverso '{modo}' precisa de 'cortar_inicio', 'cortar_fim' e "
                      "'duracao' (tempo do vai e volta na edit).")
-            caminho = criar_reverso_suave(arquivo, fonte.start / 1e6, fonte.duration / 1e6,
-                                          dur / 1e6, base, i, fps=fps,
-                                          zoom_virada=float(c.get("zoom_virada", 0.10)))
+            if modo == "suave":
+                caminho = criar_reverso_suave(arquivo, fonte.start / 1e6, fonte.duration / 1e6,
+                                              dur / 1e6, base, i, fps=fps,
+                                              zoom_virada=float(c.get("zoom_virada", 0.10)))
+            else:
+                caminho = criar_pingpong(arquivo, fonte.start / 1e6, fonte.duration / 1e6,
+                                         dur / 1e6, base, i, fps=fps,
+                                         viradas=int(c.get("viradas", 4)),
+                                         zoom_virada=float(c.get("zoom_virada", 0.07)))
             mat_suave = VideoMaterial(caminho)
             partes = [(mat_suave, cc.Timerange(0, min(mat_suave.duration, dur)))]
             velocidade = 1.0
@@ -340,7 +384,8 @@ def montar(projeto, base, pasta_rascunhos, substituir):
                 seg.add_transition(TransitionType.White_Flash, duration="0.3s")
             if ultima and c.get("transicao") and i < len(clipes):
                 seg.add_transition(buscar_efeito(TransitionType, c["transicao"], TRANSICOES,
-                                                 "Transicao"))
+                                                 "Transicao"),
+                                   duration=segundos(c.get("duracao_transicao"), campo))
             if c.get("fundo_desfocado"):
                 seg.add_background_filling("blur", 0.0625)
 
