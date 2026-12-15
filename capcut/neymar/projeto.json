@@ -1,31 +1,31 @@
 {
-  "nome": "Edit Neymar Reverso",
+  "nome": "Edit Neymar Alquimia",
   "formato": "vertical",
   "fps": 30,
   "clipes": [
     {
       "arquivo": "neymar.mp4",
-      "cortar_inicio": 9.0,
-      "cortar_fim": 10.846,
+      "cortar_inicio": 15.4,
+      "cortar_fim": 16.4,
       "volume": 0,
       "zoom": 1.9,
       "fundo_desfocado": true,
+      "velocidade": 0.5,
       "entrada": "aparecer"
     },
     {
       "arquivo": "neymar.mp4",
-      "cortar_inicio": 12.0,
-      "cortar_fim": 12.923,
+      "cortar_inicio": 74.6,
+      "cortar_fim": 75.6,
       "volume": 0,
       "zoom": 1.9,
       "fundo_desfocado": true,
-      "reverso": "vai_e_volta",
-      "flash_na_virada": true
+      "velocidade": 0.5
     },
     {
       "arquivo": "neymar.mp4",
-      "cortar_inicio": 15.4,
-      "cortar_fim": 16.508,
+      "cortar_inicio": 66.0,
+      "cortar_fim": 67.2,
       "volume": 0,
       "zoom": 1.9,
       "fundo_desfocado": true,
@@ -33,28 +33,36 @@
     },
     {
       "arquivo": "neymar.mp4",
-      "cortar_inicio": 21.0,
-      "cortar_fim": 21.923,
+      "cortar_inicio": 9.0,
+      "cortar_fim": 10.35,
       "volume": 0,
       "zoom": 1.9,
       "fundo_desfocado": true,
-      "reverso": "vai_e_volta",
-      "flash_na_virada": true
-    },
-    {
-      "arquivo": "neymar.mp4",
-      "cortar_inicio": 28.82,
-      "cortar_fim": 29.743,
-      "volume": 0,
-      "zoom": 1.9,
-      "fundo_desfocado": true,
-      "reverso": "vai_e_volta",
-      "flash_na_virada": true
+      "velocidade": 0.6,
+      "transicao": "flash_branco"
     },
     {
       "arquivo": "neymar.mp4",
       "cortar_inicio": 37.3,
-      "cortar_fim": 38.223,
+      "cortar_fim": 38.05,
+      "volume": 0,
+      "zoom": 1.9,
+      "fundo_desfocado": true
+    },
+    {
+      "arquivo": "neymar.mp4",
+      "cortar_inicio": 91.3,
+      "cortar_fim": 91.8,
+      "volume": 0,
+      "zoom": 1.9,
+      "fundo_desfocado": true,
+      "reverso": "vai_e_volta",
+      "flash_na_virada": true
+    },
+    {
+      "arquivo": "neymar.mp4",
+      "cortar_inicio": 12.0,
+      "cortar_fim": 12.5,
       "volume": 0,
       "zoom": 1.9,
       "fundo_desfocado": true,
@@ -64,15 +72,7 @@
     {
       "arquivo": "neymar.mp4",
       "cortar_inicio": 41.5,
-      "cortar_fim": 43.346,
-      "volume": 0,
-      "zoom": 1.9,
-      "fundo_desfocado": true
-    },
-    {
-      "arquivo": "neymar.mp4",
-      "cortar_inicio": 62.3,
-      "cortar_fim": 63.223,
+      "cortar_fim": 42.5,
       "volume": 0,
       "zoom": 1.9,
       "fundo_desfocado": true,
@@ -81,36 +81,88 @@
     },
     {
       "arquivo": "neymar.mp4",
-      "cortar_inicio": 66.0,
-      "cortar_fim": 67.292,
+      "cortar_inicio": 21.0,
+      "cortar_fim": 21.5,
       "volume": 0,
       "zoom": 1.9,
       "fundo_desfocado": true,
-      "velocidade": 0.7
-    },
-    {
-      "arquivo": "neymar.mp4",
-      "cortar_inicio": 74.6,
-      "cortar_fim": 75.708,
-      "volume": 0,
-      "zoom": 1.9,
-      "fundo_desfocado": true,
-      "velocidade": 0.6
-    },
-    {
-      "arquivo": "neymar.mp4",
-      "cortar_inicio": 84.0,
-      "cortar_fim": 84.615,
-      "volume": 0,
-      "zoom": 1.9,
-      "fundo_desfocado": true,
-      "reverso": "bumerangue",
+      "reverso": "vai_e_volta",
       "flash_na_virada": true
     },
     {
       "arquivo": "neymar.mp4",
-      "cortar_inicio": 91.3,
-      "cortar_fim": 92.223,
+      "cortar_inicio": 28.82,
+      "cortar_fim": 29.32,
+      "volume": 0,
+      "zoom": 1.9,
+      "fundo_desfocado": true,
+      "reverso": "vai_e_volta",
+      "flash_na_virada": true
+    },
+    {
+      "arquivo": "neymar.mp4",
+      "cortar_inicio": 84.3,
+      "cortar_fim": 85.3,
+      "volume": 0,
+      "zoom": 1.9,
+      "fundo_desfocado": true,
+      "reverso": "vai_e_volta",
+      "flash_na_virada": true
+    },
+    {
+      "arquivo": "neymar.mp4",
+      "cortar_inicio": 62.3,
+      "cortar_fim": 62.8,
+      "volume": 0,
+      "zoom": 1.9,
+      "fundo_desfocado": true,
+      "reverso": "vai_e_volta",
+      "flash_na_virada": true
+    },
+    {
+      "arquivo": "neymar.mp4",
+      "cortar_inicio": 48.0,
+      "cortar_fim": 48.5,
+      "volume": 0,
+      "zoom": 1.9,
+      "fundo_desfocado": true,
+      "reverso": "vai_e_volta",
+      "flash_na_virada": true
+    },
+    {
+      "arquivo": "neymar.mp4",
+      "cortar_inicio": 100.6,
+      "cortar_fim": 101.6,
+      "volume": 0,
+      "zoom": 1.9,
+      "fundo_desfocado": true,
+      "reverso": "vai_e_volta",
+      "flash_na_virada": true
+    },
+    {
+      "arquivo": "neymar.mp4",
+      "cortar_inicio": 88.6,
+      "cortar_fim": 89.1,
+      "volume": 0,
+      "zoom": 1.9,
+      "fundo_desfocado": true,
+      "reverso": "vai_e_volta",
+      "flash_na_virada": true
+    },
+    {
+      "arquivo": "neymar.mp4",
+      "cortar_inicio": 94.3,
+      "cortar_fim": 94.8,
+      "volume": 0,
+      "zoom": 1.9,
+      "fundo_desfocado": true,
+      "reverso": "vai_e_volta",
+      "flash_na_virada": true
+    },
+    {
+      "arquivo": "neymar.mp4",
+      "cortar_inicio": 106.0,
+      "cortar_fim": 106.5,
       "volume": 0,
       "zoom": 1.9,
       "fundo_desfocado": true,
@@ -120,7 +172,7 @@
     {
       "arquivo": "neymar.mp4",
       "cortar_inicio": 96.3,
-      "cortar_fim": 99.254,
+      "cortar_fim": 98.7,
       "volume": 0,
       "zoom": 1.9,
       "fundo_desfocado": true,
@@ -131,8 +183,8 @@
   "textos": [
     {
       "texto": "NEYMAR JR",
-      "inicio": 22.45,
-      "duracao": 3.19,
+      "inicio": 24.2,
+      "duracao": 2.6,
       "posicao": "baixo",
       "tamanho": 16,
       "cor": "#FFFFFF",
@@ -142,8 +194,10 @@
     }
   ],
   "musica": {
-    "arquivo": "batida_phonk_130bpm.mp3",
+    "arquivo": "montagem_alquimia_slowed.mp3",
+    "cortar_inicio": 71.5,
     "volume": 1.0,
+    "fade_entrada": 0.3,
     "fade_saida": 1.5
   }
 }

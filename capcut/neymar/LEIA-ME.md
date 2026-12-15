@@ -1,22 +1,23 @@
-# Edit do Neymar com reverso
+# Edit do Neymar: Montagem Alquimia (slowed)
 
-Edit vertical de ~26s com 13 cenas, 8 reversos com flash na virada e o texto "NEYMAR JR" no final. A batida é original (phonk, 130 BPM), feita sob medida para os cortes caírem no tempo.
+Edit vertical de 27s sincronizada com a música (120 BPM):
+
+- **0:00 a 0:08 (antes do drop):** cenas emotivas em câmera lenta (olhando pro céu, chorando, coração, taça).
+- **0:08,25 (DROP):** flash branco e corte exatamente no drop da música.
+- **Depois do drop:** 12 reversos com flash, com a virada sempre em cima da batida.
+- **Final:** coração do PSG com "NEYMAR JR".
+
+A edit usa o trecho de **1:11,5 até 1:38,5** da música.
 
 ## Como abrir no CapCut
 
-1. Coloque o vídeo do pack nesta pasta (`capcut/neymar`) com o nome **`neymar.mp4`**.
+1. Coloque nesta pasta (`capcut/neymar`):
+   - o vídeo do pack com o nome **`neymar.mp4`**;
+   - a música com o nome **`montagem_alquimia_slowed.mp3`**.
 2. Feche o CapCut.
-3. Arraste o arquivo `projeto.json` desta pasta para cima do `gerar.bat` (na pasta `capcut`).
-   Ou rode no terminal, dentro da pasta `capcut`:
+3. Arraste o `projeto.json` desta pasta para cima do `gerar.bat` (na pasta `capcut`).
+4. Abra o CapCut: o projeto **"Edit Neymar Alquimia"** aparece na tela inicial.
 
-   ```
-   python gerar_rascunho.py neymar/projeto.json --substituir
-   ```
-
-4. Abra o CapCut: o projeto **"Edit Neymar Reverso"** aparece na tela inicial.
-
-## Trocar a música
-
-Se trocar a batida por outra música no CapCut, os cortes deixam de cair na batida. Use **Batidas** na música nova e arraste os cortes para os pontinhos amarelos.
+A música e o vídeo não ficam no GitHub, porque têm direitos autorais. Por isso você precisa colocar os dois arquivos na pasta.
 
 Cenas do pack de **CJAIYY**: se for postar, dê os créditos a ele.
