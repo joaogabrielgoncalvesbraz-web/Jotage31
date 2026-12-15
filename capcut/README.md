@@ -48,6 +48,7 @@ Copie a pasta `exemplo`, coloque seus vídeos, fotos e música nela e edite o `p
 | `clipes` | Lista de vídeos e fotos, que entram um depois do outro |
 | `textos` | Títulos e chamadas na tela |
 | `legendas` | Arquivo `.srt` para importar como legenda |
+| `efeitos` | Efeitos na tela, ex.: `[{"tipo": "shake", "inicio": 8.25, "duracao": 0.6}]`. Tipos: `shake`, `balanco` |
 | `musica` | Música de fundo (volume padrão 0.4, acaba junto com o vídeo, com fade de saída de 1s) |
 | `narracao` | Áudio de narração (mesmos campos de `musica`, volume padrão 1.0) |
 
@@ -67,7 +68,8 @@ Copie a pasta `exemplo`, coloque seus vídeos, fotos e música nela e edite o `p
 | `entrada` | `"aparecer"` | `aparecer`, `zoom_entrada`, `zoom_saida`, `zoom_rapido`, `desfoque` |
 | `saida` | `"sumir"` | `sumir`, `zoom_entrada`, `zoom_saida` |
 | `transicao` | `"dissolver"` | Transição para o **próximo** clipe: `dissolver`, `aproximar`, `afastar`, `deslizar_esquerda`, `deslizar_direita`, `subir`, `descer`, `flash_branco`, `dobrar`, `virar`, `desfoque` |
-| `reverso` | `true` | Efeito reverso: `true` ou `"vai_e_volta"` (toca e volta de trás para frente), `"bumerangue"` (vai, volta, vai) ou `"so_volta"` (só de trás para frente). O trecho invertido fica sem som |
+| `reverso` | `"suave"` | Efeito reverso. **`"suave"` (recomendado):** o lance vai rápido, desacelera até quase parar no meio e volta acelerando, com zoom de impacto na virada. Nesse modo, `cortar_inicio`/`cortar_fim` marcam o lance e `duracao` é o tempo do vai e volta na edit; a virada cai no meio da `duracao`. Outros modos: `true` ou `"vai_e_volta"` (toca e volta de trás para frente), `"bumerangue"` (vai, volta, vai) ou `"so_volta"` (só de trás para frente). O trecho invertido fica sem som |
+| `zoom_virada` | `0.1` | Força do zoom na virada do reverso `"suave"` (0 = sem zoom) |
 | `flash_na_virada` | `true` | Flash branco no momento em que o reverso começa a voltar |
 | `fundo_desfocado` | `true` | Preenche as bordas com fundo desfocado (útil para vídeo horizontal num projeto vertical) |
 

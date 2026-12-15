@@ -139,7 +139,7 @@ def resolver_arquivo(caminho, base, campo):
     return str(p.resolve())
 
 
-MODOS_REVERSO = ("vai_e_volta", "so_volta", "bumerangue")
+MODOS_REVERSO = ("vai_e_volta", "suave", "so_volta", "bumerangue")
 
 
 def caminho_ffmpeg():
@@ -178,6 +178,51 @@ def criar_reverso(arquivo, fonte, base, indice):
         erro(f"Falha ao criar o reverso de {origem.name}: {resultado.stderr.strip()[-300:]}\n"
              "Dica: trechos curtos (1 a 5s) funcionam melhor.")
     return str(destino)
+
+
+def criar_reverso_suave(arquivo, ini, dur_fonte, dur_alvo, base, indice, fps=30,
+                        zoom_virada=0.10, curva=1.7):
+    """Vai e volta com rampa de velocidade, ja pronto num arquivo so.
+
+    O lance vai rapido e desacelera ate quase parar no meio (a virada, que deve
+    cair na batida), depois volta de tras para frente acelerando. Na virada tem
+    um zoom de impacto. O arquivo tem exatamente `dur_alvo` segundos.
+    """
+    pasta = base / "reversos"
+    pasta.mkdir(exist_ok=True)
+    origem = Path(arquivo)
+    destino = pasta / (f"{origem.stem}_{indice}_suave_{ini:.2f}_{dur_fonte:.2f}_"
+                       f"{dur_alvo:.2f}_{zoom_virada:.2f}.mp4")
+    if destino.exists():
+        return str(destino)
+    print(f"Criando reverso suave de {origem.name} ({ini:.2f}s a {ini + dur_fonte:.2f}s)...")
+    h, d, p = dur_alvo / 2, dur_fonte, curva
+    zoom = (f"zoompan=z='1+{zoom_virada}*exp(-pow((on/{fps}-{h:.4f})/0.09\\,2))'"
+            f":d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=hd1080:fps={fps}")
+    grafo = (
+        "[0:v]setpts=PTS-STARTPTS,split[a][b];"
+        f"[a]setpts='{h:.4f}*(1-pow(1-min(T/{d:.4f}\\,1)\\,1/{p}))/TB'[ida];"
+        f"[b]reverse,setpts=PTS-STARTPTS,"
+        f"setpts='{h:.4f}*pow(min(T/{d:.4f}\\,1)\\,1/{p})/TB'[volta];"
+        f"[ida][volta]concat=n=2:v=1:a=0,fps={fps},{zoom},"
+        f"tpad=stop_mode=clone:stop_duration=0.2,trim=duration={dur_alvo:.4f},"
+        "setpts=PTS-STARTPTS,format=yuv420p[v]"
+    )
+    cmd = [caminho_ffmpeg(), "-v", "error", "-y", "-ss", f"{ini:.3f}", "-t", f"{dur_fonte:.3f}",
+           "-i", str(origem), "-filter_complex", grafo, "-map", "[v]", "-an",
+           "-c:v", "libx264", "-crf", "16", "-preset", "fast", str(destino)]
+    resultado = subprocess.run(cmd, capture_output=True, text=True)
+    if resultado.returncode != 0 or not destino.exists():
+        destino.unlink(missing_ok=True)
+        erro(f"Falha ao criar o reverso suave de {origem.name}: {resultado.stderr.strip()[-300:]}")
+    return str(destino)
+
+
+EFEITOS = {
+    "shake": "抖动",
+    "tremor": "抖动",
+    "balanco": "左右摇晃",
+}
 
 
 def pasta_padrao_capcut():
@@ -251,7 +296,18 @@ def montar(projeto, base, pasta_rascunhos, substituir):
             erro(f"{campo}: reverso '{modo}' invalido. Use: true, {', '.join(MODOS_REVERSO)}")
 
         partes = [(material, fonte)]
-        if modo:
+        if modo == "suave":
+            # 'cortar_inicio'/'cortar_fim' = trecho do lance; 'duracao' = tempo na edit
+            if c.get("cortar_fim") is None or dur is None:
+                erro(f"{campo}: o reverso 'suave' precisa de 'cortar_inicio', 'cortar_fim' e "
+                     "'duracao' (tempo do vai e volta na edit).")
+            caminho = criar_reverso_suave(arquivo, fonte.start / 1e6, fonte.duration / 1e6,
+                                          dur / 1e6, base, i, fps=fps,
+                                          zoom_virada=float(c.get("zoom_virada", 0.10)))
+            mat_suave = VideoMaterial(caminho)
+            partes = [(mat_suave, cc.Timerange(0, min(mat_suave.duration, dur)))]
+            velocidade = 1.0
+        elif modo:
             caminho_rev = criar_reverso(arquivo, fonte, base, i)
             mat_rev = VideoMaterial(caminho_rev)
             rev = (mat_rev, cc.Timerange(0, min(mat_rev.duration, fonte.duration)))
@@ -295,10 +351,19 @@ def montar(projeto, base, pasta_rascunhos, substituir):
         script.add_segment(seg)
     duracao_total = cursor
 
+    # ---------------- Efeitos na tela (ex.: shake no drop) -----------------
+    efeitos = projeto.get("efeitos", [])
+    if efeitos:
+        script.add_track(TrackType.effect, "efeitos")
+    for i, e in enumerate(efeitos, 1):
+        campo = f"efeitos[{i}]"
+        tipo = buscar_efeito(cc.VideoSceneEffectType, e.get("tipo"), EFEITOS, "Efeito")
+        script.add_effect(tipo, cc.Timerange(segundos(e.get("inicio", 0), campo),
+                                             segundos(e.get("duracao", 0.5), campo)), "efeitos")
+
     # ---------------- Textos ----------------------------------------------
     textos = projeto.get("textos", [])
-    if textos:
-        script.add_track(TrackType.text, "textos")
+    trilhas_texto = []  # cada trilha guarda os intervalos ja ocupados
     for i, t in enumerate(textos, 1):
         campo = f"textos[{i}]"
         inicio = segundos(t.get("inicio", 0), campo)
@@ -333,7 +398,17 @@ def montar(projeto, base, pasta_rascunhos, substituir):
         if t.get("saida"):
             seg.add_animation(buscar_efeito(TextOutro, t["saida"], ANIMACOES_SAIDA_TEXTO,
                                             "Animacao de texto"))
-        script.add_segment(seg, "textos")
+        # textos ao mesmo tempo vao para trilhas diferentes
+        ini_t, fim_t = inicio, inicio + dur
+        for n, ocupados in enumerate(trilhas_texto):
+            if all(fim_t <= a or ini_t >= b for a, b in ocupados):
+                break
+        else:
+            n = len(trilhas_texto)
+            trilhas_texto.append([])
+            script.add_track(TrackType.text, f"textos_{n + 1}", relative_index=n)
+        trilhas_texto[n].append((ini_t, fim_t))
+        script.add_segment(seg, f"textos_{n + 1}")
 
     # ---------------- Legendas .srt ---------------------------------------
     if projeto.get("legendas"):
