@@ -40,6 +40,7 @@ h2{font:400 22px/1.1 Anton,Impact,sans-serif;margin:0 0 12px;letter-spacing:.3px
 #drop.on,#drop:hover{border-color:var(--red)}
 #drop b{font:400 28px/1.1 Anton,Impact,sans-serif;display:block;letter-spacing:.3px}
 #drop p{margin:6px 0 0;color:var(--mut)}
+#drop .dica{font-size:14px}#drop .dica b{font:700 14px Inter,system-ui,sans-serif;display:inline;color:var(--red)}
 #drop:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 button{font:600 15px Inter,system-ui,sans-serif;border-radius:10px;border:1px solid var(--lin);background:var(--pan);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
 button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
@@ -108,6 +109,7 @@ footer{color:var(--mut);font-size:13px;padding:0 16px 32px}
     <div id="drop" tabindex="0" role="button" aria-label="Escolher clipes">
       <b>Solta os clipes aqui</b>
       <p>ou toca pra escolher (MP4, MOV, WebM). Pode mandar vários de uma vez.</p>
+      <p class="dica">No celular, se abrir os Arquivos: toca no menu ☰ lá em cima e escolhe <b>Galeria</b> ou <b>Fotos</b>.</p>
       <input type="file" id="arq" accept="video/*" multiple class="hide">
     </div>
     <div class="bar">
