@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Duas setas em sentidos opostos (vai e volta) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#E0112B"
+        android:pathData="M30,38 L62,38 L62,30 L80,42 L62,54 L62,46 L30,46 Z" />
+    <path android:fillColor="#F1F1F1"
+        android:pathData="M78,62 L46,62 L46,54 L28,66 L46,78 L46,70 L78,70 Z" />
+</vector>
