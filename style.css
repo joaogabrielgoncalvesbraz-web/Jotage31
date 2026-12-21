@@ -111,3 +111,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold)}.seg{display:f
 @media (max-aspect-ratio:11/10) and (pointer:coarse){
  .menu{grid-template-columns:repeat(6,1fr);gap:11px 9px}.menu .btn.blue{grid-column:span 3;font-size:17px;padding:6px 8px;min-height:54px}.menu .btn.sm{grid-column:span 2;font-size:14px;padding:5px 2px;flex-direction:column;gap:2px;min-height:54px}.menu .big{min-height:56px}
 }
+/* autor e doação */
+.credit b{color:#fff}.menu .donate{grid-column:1/-1;min-height:46px;font-size:17px}.pix{background:#fff;border-radius:16px;padding:6px;justify-self:center;align-self:start;width:min(190px,52vw)}.pix svg{display:block;width:100%;height:auto}.pixt{display:grid;gap:10px}
+@media (min-aspect-ratio:11/10) and (max-height:460px){.win.doa{grid-template-columns:auto 1fr}.win.doa>h2{grid-column:1/-1}.pix{width:min(170px,54vh)}.pixt p{font-size:13.500px}.menu .donate{min-height:38px}.credit{display:block;font-size:13px;margin:0}}
+@media (min-aspect-ratio:11/10) and (max-height:300px){.menu{gap:6px 8px}.menu .btn,.menu .big,.menu .field{min-height:38px;height:38px}.title .logo{font-size:23px}.title{gap:5px}}
