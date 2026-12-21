@@ -17,6 +17,7 @@
   "dependencies": {
     "peerjs": "^1.5.5",
     "pg": "^8.23.1",
+    "qrcode-generator": "^1.5.2",
     "three": "^0.180.0",
     "ws": "^8.23.4"
   },
