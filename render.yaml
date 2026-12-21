@@ -1,0 +1,17 @@
+# Render: New > Blueprint > escolha o repositório. Cole a DATABASE_URL quando ele pedir.
+services:
+  - type: web
+    name: nathanael-braz-the-game
+    runtime: node
+    plan: free
+    branch: nathanael-braz-the-game
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DATABASE_URL
+        sync: false

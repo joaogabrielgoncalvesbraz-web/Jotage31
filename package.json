@@ -1,0 +1,30 @@
+{
+  "name": "nathanael-braz-the-game",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "NATHANAEL BRAZ: THE GAME - jogo cooperativo 3D de barbearia",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node dist/server.mjs",
+    "dev": "node scripts/build.mjs && node dist/server.mjs",
+    "check": "tsc --noEmit",
+    "test": "node scripts/build.mjs && node --test \"tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "three": "^0.180.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/three": "^0.180.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}
