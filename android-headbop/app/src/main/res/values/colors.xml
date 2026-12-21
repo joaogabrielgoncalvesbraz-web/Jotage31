@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fundo">#FF0C0C0D</color>
+    <color name="painel">#FF18181B</color>
+    <color name="vermelho">#FFE0112B</color>
+    <color name="branco">#FFF1F1F1</color>
+</resources>
