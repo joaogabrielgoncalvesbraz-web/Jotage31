@@ -23,8 +23,8 @@ const gl = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: tr
 gl.shadowMap.type = THREE.PCFSoftShadowMap; let ratio = 1;
 let level = opt.q === 'baixa' ? 0 : opt.q === 'alta' ? 2 : coarse ? 1 : 2;
 function quality() { ratio = Math.min(devicePixelRatio || 1, [1, 1.6, 2][level]); gl.shadowMap.enabled = level > 0; stage.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; }); resize(); }
-let W = innerWidth, H = innerHeight;
-function resize() { W = innerWidth; H = innerHeight; gl.setPixelRatio(ratio); gl.setSize(W, H, false); stage.snapCam = true; }
+let W = innerWidth, H = innerHeight, tixKey = '', stick = { on: -1, x: 0, z: 0 };
+function resize() { tixKey = ''; if (screen === 'title') uiKey = ''; if (stick.on >= 0) stick = { on: -1, x: 0, z: 0 }; const si = document.querySelector('.stick i') as HTMLElement | null; if (si) si.style.cssText = ''; W = innerWidth; H = innerHeight; gl.setPixelRatio(ratio); gl.setSize(W, H, false); stage.snapCam = true; }
 const stage = new Stage(), cut = new CutScene(), refs = new Refs(gl), lob = new Lobby();
 stage.onStep = () => audio.play('step');
 
@@ -46,7 +46,7 @@ const me8 = () => S?.pid.slice(0, 8) || '', meta = () => S?.store.get('meta'), d
 const nameOf = (id8: string) => (meta()?.n || []).find((n: any) => n[0].slice(0, 8) === id8)?.[1] || '...';
 const cmd = (...m: any[]) => S?.cmd(m), brl = (n: number) => 'R$ ' + Math.round(n).toLocaleString('pt-BR');
 function toast(h: string, cls = '', ms = 2600) { const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = h; toasts.append(d); while (toasts.children.length > 3) toasts.firstChild!.remove(); setTimeout(() => d.remove(), ms); }
-function open(h: string) { modal.innerHTML = `<div class="win" role="dialog" aria-modal="true">${h}</div>`; modal.hidden = false; } function close() { modal.hidden = true; modal.innerHTML = ''; }
+function open(h: string, cls = '') { modal.innerHTML = `<div class="win ${cls}" role="dialog" aria-modal="true">${h}</div>`; modal.hidden = false; } function close() { modal.hidden = true; modal.innerHTML = ''; }
 
 function attach(s: Session) {
   S = s; lastEv = 0; evStart = true; cur = null; stage.clear();
@@ -64,7 +64,7 @@ function titleUI() {
   const on = lob.online; return `<div class="title"><h1 class="logo"><span>NATHANAEL BRAZ</span><b>THE GAME</b></h1><div class="menu">
   <div class="wide"><label class="fl" for="nm">Seu nome</label><input id="nm" class="field" maxlength="14" autocomplete="off" placeholder="Barbeiro" value="${esc(myName)}"></div>
   <button class="btn red big wide" data-a="solo">${ic('play', 26)}Jogar</button><button class="btn blue" data-a="create">${ic('team')}Criar sala</button><button class="btn blue" data-a="code">${ic('key')}Entrar com código</button>
-  ${lastRoom.get() ? `<button class="btn green wide" data-a="rejoin">Voltar para a sala ${esc(lastRoom.get())}</button>` : ''}<button class="btn sm" data-a="how">${ic('help')}Como jogar</button><button class="btn sm" data-a="config">${ic('gear')}Configurações</button>
+  ${lastRoom.get() ? `<button class="btn green wide" data-a="rejoin">Voltar para a sala ${esc(lastRoom.get())}</button>` : ''}<button class="btn sm" data-a="how">${ic('help')}Como jogar</button><button class="btn sm" data-a="config">${ic('gear')}Configurações</button>${coarse ? `<button class="btn sm" data-a="full">${ic('full')}${innerWidth > innerHeight ? 'Tela cheia' : 'Jogar deitado'}</button>` : ''}
   <div class="net"><i class="dot ${on ? 'on' : netDone ? 'off' : 'mid'}"></i>${on ? 'Multiplayer online pronto' : netDone ? 'Sem multiplayer aqui. Dá para jogar solo.' : 'Conectando o multiplayer...'}</div><p class="credit">Feito por João Gabriel Gonçalves Braz</p></div></div>`;
 }
 let netDone = false; lob.ready.then(() => { netDone = true; uiKey = ''; if (screen === 'title') demo(); });
@@ -101,7 +101,7 @@ function hudUI() {
 }
 function resultUI() {
   const r = S?.store.get('res'); if (!r) return ''; const T: any = { carreira: 'Dia encerrado', expediente: r.rec ? 'Novo recorde!' : 'Expediente encerrado', desafio: r.win ? 'Desafio vencido!' : 'Não foi dessa vez' };
-  return `<div style="position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:rgba(12,10,16,.55)"><div class="win"><h2 style="text-align:center;font-size:30px">${T[r.mode]}</h2><div class="stars">${[0, 1, 2].map(i => `<span class="${i < r.stars ? 'on' : ''}" style="animation-delay:${i * .25}s">${ic('star', 58)}</span>`).join('')}</div>
+  return `<div style="position:absolute;inset:0;display:grid;place-items:center;padding:14px;background:rgba(12,10,16,.55)"><div class="win res"><h2 style="text-align:center;font-size:30px">${T[r.mode]}</h2><div class="stars">${[0, 1, 2].map(i => `<span class="${i < r.stars ? 'on' : ''}" style="animation-delay:${i * .25}s">${ic('star', 58)}</span>`).join('')}</div>
   <div class="kv"><span>Dinheiro ganho</span><b>${brl(r.money)}</b><span>Gorjetas</span><b>${brl(r.tips)}</b>${r.prize ? `<span>Bônus</span><b>${brl(r.prize)}</b>` : ''}<span>Cortes</span><b>${r.cuts}</b><span>Qualidade média</span><b>${r.avg}%</b><span>Desistiram de esperar</span><b>${r.lost}</b><span>Melhor sequência</span><b>${r.best}</b></div>
   <div class="card">${r.per.map((p: any) => `<div class="pl"><b>${esc(p[0])}</b><span class="tag">${p[2]} ${p[2] === 1 ? 'corte' : 'cortes'}</span><span class="tag">${p[3] + p[4]} ${p[3] + p[4] === 1 ? 'ajuda' : 'ajudas'}</span></div>`).join('')}</div>${isHost() ? '<button class="btn red" data-a="again">Voltar para a barbearia</button>' : '<p style="text-align:center">Esperando o anfitrião...</p>'}</div></div>`;
 }
@@ -111,13 +111,24 @@ function configUI() {
   $('#v-sfx').oninput = e => { audio.set('sfx', +(e.target as HTMLInputElement).value); audio.play('snip'); }; $('#v-mus').oninput = e => audio.set('mus', +(e.target as HTMLInputElement).value);
 }
 
+// ---------- tela cheia deitada ----------
+/** Android: tela cheia e gira sozinho. iPhone não deixa o site girar a tela, então explica como fazer. */
+async function landscape() {
+  const d = document as any, el = document.documentElement as any, full = d.fullscreenElement || d.webkitFullscreenElement;
+  if (full) { try { (window.screen as any).orientation?.unlock?.(); } catch { /* */ } await (d.exitFullscreen || d.webkitExitFullscreen).call(d).catch?.(() => {}); return; }
+  let ok = false; try { await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); ok = true; } catch { /* sem tela cheia */ }
+  try { await (window.screen as any).orientation.lock('landscape'); return; } catch { /* sem trava de rotação */ }
+  if (innerHeight > innerWidth) toast('Agora vire o celular de lado. Se não girar, ligue a rotação automática.', '', 4500); else if (!ok) toast('Este navegador não abre em tela cheia.');
+}
+document.addEventListener('fullscreenchange', () => setTimeout(resize, 120));
+
 // ---------- cliques ----------
 document.addEventListener('pointerdown', () => audio.unlock(), true);
 document.addEventListener('click', async e => {
   const b = (e.target as HTMLElement).closest('[data-a]') as HTMLButtonElement | null; if (!b || b.disabled) return; const a = b.dataset.a!, v = b.dataset.v || ''; audio.play('ui');
   const go = async (f: () => Promise<Session | string>) => { if (busy) return; busy = true; open('<h2>Conectando...</h2><p>Só um instante.</p>'); let r: Session | string; try { r = await f(); } catch { r = 'Algo deu errado na conexão. Tente de novo.'; } busy = false; if (typeof r === 'string') { lastRoom.set(''); uiKey = ''; open(`<h2>Não deu certo</h2><p>${esc(r)}</p><button class="btn red" data-a="close">Entendi</button>`); } else { close(); tab = 'equipe'; attach(r); } };
   switch (a) {
-    case 'close': close(); break; case 'how': open(HOW); break; case 'config': configUI(); break;
+    case 'close': close(); break; case 'how': open(HOW); break; case 'config': configUI(); break; case 'full': landscape(); break;
     case 'solo': await lob.saves.ready.catch(() => {}); if (lob.server) { go(() => lob.create(player())); break; } attach(lob.solo(player())); tab = 'jogar'; if (!ls.get('seen')) { ls.set('seen', '1'); open(HOW); } break;
     case 'create': go(() => lob.create(player())); break; case 'rejoin': go(() => lob.join(lastRoom.get(), player())); break;
     case 'code': open(`<h2>Entrar com código</h2><input id="cd" class="field" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="Ex.: K7M2P" aria-label="Código da sala" style="text-transform:uppercase;text-align:center;letter-spacing:.2em;font-size:26px"><button class="btn blue" data-a="join">Entrar na sala</button><button class="btn sm" data-a="close">Cancelar</button>`); $('#cd').focus(); break;
@@ -147,7 +158,7 @@ const layoutP = (skip = -1): Placed[] => (S?.store.get('lay') || []).filter((_: 
 function ghost() { if (!bsel) return; stage.setGhost({ ...bsel, ok: canPlace(layoutP(bsel.i), [bsel.id, bsel.x, bsel.z, bsel.r], meta().l), hide: bsel.src === 'lay' ? bsel.i : -1 }); uiKey = ''; }
 
 // ---------- controles ----------
-const keys = new Set<string>(); let stick = { on: -1, x: 0, z: 0 }, runT = false, hold = false, sent = '', sentT = 0;
+const keys = new Set<string>(); let runT = false, hold = false, sent = '', sentT = 0;
 addEventListener('keydown', e => {
   if ((e.target as HTMLElement).tagName === 'INPUT') { if (e.key === 'Enter') $('[data-a=join]')?.click(); return; } const k = e.code; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(k)) e.preventDefault(); if (e.repeat) return; keys.add(k); audio.unlock();
   if (screen !== 'play' || !modal.hidden) { if (k === 'Escape' && !modal.hidden && dyn()?.pz) cmd('pause', false); return; }
@@ -251,7 +262,7 @@ function drawLabels() {
   }
   for (const [k, e] of lbs) if (!seen.has(k)) { e.remove(); lbs.delete(k); } for (const f of flyAt) { const [x, y] = stage.project(f.x, 2, f.z, W, H); f.el.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; }
 }
-const tm = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; let tixKey = '', tipKey = '';
+const tm = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; let tipKey = '';
 function hud() {
   const d = dyn(), p = meP(); if (!d || !p || !$('#h-t')) return; const r = d.r, free = r[5] === 'l'; $('#h-t').textContent = free ? 'Livre' : r[0] ? tm(r[0]) : 'Fechando'; $('.pill.t').classList.toggle('hot', !free && r[0] < 30); $('#h-m').textContent = r[1].toLocaleString('pt-BR'); const c = $('#h-c'); c.hidden = r[2] < 2; c.textContent = `${r[2]} seguidos`;
   const b = $('#b-a'), pk = p[11] as number; let t = PROMPTS[pk] || 'Ação'; if ([P.take, P.swap, P.back, P.floor, P.drop, P.tool].includes(pk)) t = (pk === P.floor ? 'Pegar' : pk === P.tool ? 'Deixar' : t) + ' ' + CARRY[p[13]].toLowerCase(); if (pk === P.wash) t = 'Levar para lavar'; b.classList.toggle('off', !pk); if (b.textContent !== t) b.textContent = t;
@@ -284,7 +295,7 @@ let last = performance.now(), T = 0, slow = 0, pz = false;
 function frame(now: number, manual = false) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt; route(); syncCut(); paint(); if (S) sendInput(now);
   // pausa e reconexão
-  const d = dyn(), P0 = screen === 'play' && !!d?.pz; if (P0 !== pz) { pz = P0; if (pz) open(`<h2>Jogo pausado</h2><button class="btn red" data-a="resume">Continuar</button><button class="btn sm" data-a="how2">Como jogar</button><button class="btn sm" data-a="config2">Configurações</button>${isHost() ? '<button class="btn sm" data-a="end">Encerrar partida</button>' : ''}<button class="btn sm" data-a="leave">Sair da sala</button>`); else if (modal.querySelector('[data-a=resume]')) close(); }
+  const d = dyn(), P0 = screen === 'play' && !!d?.pz; if (P0 !== pz) { pz = P0; if (pz) open(`<h2>Jogo pausado</h2><button class="btn red" data-a="resume">Continuar</button><button class="btn sm" data-a="how2">Como jogar</button><button class="btn sm" data-a="config2">Configurações</button>${coarse ? `<button class="btn sm" data-a="full">${ic('full')}${innerWidth > innerHeight ? 'Tela cheia' : 'Jogar deitado'}</button>` : ''}${isHost() ? '<button class="btn sm" data-a="end">Encerrar partida</button>' : ''}<button class="btn sm" data-a="leave">Sair da sala</button>`, 'menu2'); else if (modal.querySelector('[data-a=resume]')) close(); }
   if (pz && modal.hidden) { pz = false; } const bad = !!S && S.kind !== 'solo' && !!d && !S.status().ok; let rc = $('.recon'); if (bad && !rc) { rc = document.createElement('div'); rc.className = 'recon'; rc.textContent = 'Sem conexão. Reconectando...'; ui.append(rc); } else if (!bad && rc) rc.remove();
   const asp = W / H;
   if (cur) { stepCut(dt); cut.shift = asp < 1 ? .035 : 0; if (asp > 1.1) { const k = Math.min(330, W * .42); cut.tick(dt, W, H, ct.tool === 3); cut.cam.setViewOffset(W, H, k / 2 - (H < 460 ? W * .075 : 0), 0, W, H); } else cut.tick(dt, W, H, ct.tool === 3); gl.render(cut.scene, cut.cam); drawLabels(); }
@@ -298,7 +309,7 @@ function frame(now: number, manual = false) {
   if (opt.q === 'auto' && !manual && !document.hidden) { slow = dt > .034 ? slow + 1 : Math.max(0, slow - .6); if (slow > 90 && level > 0) { level--; slow = 0; quality(); } }
 }
 document.addEventListener('click', e => { const a = ((e.target as HTMLElement).closest('[data-a]') as HTMLElement)?.dataset.a; if (a === 'how2') { open(HOW); } if (a === 'config2') configUI(); });
-stage.camMode = opt.cam; demo(); quality(); addEventListener('resize', resize); paint();
+stage.camMode = opt.cam; demo(); quality(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250)); paint();
 document.fonts?.load('40px "Lilita One"').then(() => stage.refresh()).catch(() => {});
 let raf = true; const loop = (n: number) => { if (raf) { frame(n); requestAnimationFrame(loop); } }; requestAnimationFrame(loop);
 // ganchos usados pelos testes automáticos
