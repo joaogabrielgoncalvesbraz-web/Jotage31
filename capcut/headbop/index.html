@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeadBop</title>
+<meta name="claude:search" content="Ferramenta que faz a cabeça de uma foto balançar no ritmo da música enquanto o corpo fica parado: você manda a foto, escolhe o estilo (balanço, aceno, pulo ou doidão), acerta o BPM ou toca no ritmo, liga o impacto na batida e baixa um MP4 vertical pro CapCut. Tela escura com destaque vermelho e prévia animada. Parecido com o efeito head bop, bobblehead ou cabeção dançando dos editores de vídeo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#0c0c0d);--ink:light-dark(#121212,#f1f1f1);--mut:light-dark(#5c5c5c,#a3a3a3);--pan:light-dark(#fff,#17171a);--lin:light-dark(#d8d8d4,#2b2b30);--red:#e0112b;--band:#0c0c0d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#f1f1f1;padding:28px 16px 30px}
+.w{max-width:1240px;margin:0 auto}
+h1{font:400 clamp(36px,7vw,52px)/1.05 Anton,Impact,sans-serif;margin:0;letter-spacing:.5px}
+h1 span{color:var(--red)}
+header p{margin:8px 0 0;color:#bdbdbd;max-width:62ch}
+main{padding:20px 16px 48px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#ctl{order:2}}
+.pan{background:var(--pan);border:1px solid var(--lin);border-radius:14px;padding:16px}
+h2{font:400 22px/1.1 Anton,Impact,sans-serif;margin:0 0 12px;letter-spacing:.3px}
+h3{font:700 15px/1.2 Inter,system-ui,sans-serif;margin:16px 0 8px}
+.chips{position:relative;display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips label{border:1px solid var(--lin);border-radius:999px;padding:9px 14px;cursor:pointer;font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center}
+.chips input:checked+label{background:var(--red);border-color:var(--red);color:#fff}
+.chips input:focus-visible+label{outline:2px solid var(--ink);outline-offset:2px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin:10px 0}
+.f label{font-weight:600;font-size:15px}
+.f output{font-variant-numeric:tabular-nums;color:var(--mut);font-size:15px}
+.f input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--red);height:32px}
+.f small,.nota{grid-column:1/-1;color:var(--mut);font-size:13px;line-height:1.35}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600;font-size:15px}
+.ck input{width:22px;height:22px;accent-color:var(--red)}
+.hide{display:none!important}
+button{font:600 15px Inter,system-ui,sans-serif;border-radius:10px;border:1px solid var(--lin);background:var(--pan);color:var(--ink);padding:10px 14px;min-height:44px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+#tap{width:100%;margin-top:4px;touch-action:manipulation}
+#tap.bate{background:var(--red);border-color:var(--red);color:#fff}
+#drop{border:2px dashed var(--lin);border-radius:14px;padding:56px 16px;text-align:center;cursor:pointer;background:var(--pan);transition:border-color .15s}
+#drop.on,#drop:hover{border-color:var(--red)}
+#drop b{font:400 30px/1.1 Anton,Impact,sans-serif;display:block;letter-spacing:.3px}
+#drop p{margin:6px 0 0;color:var(--mut)}
+#drop .dica{font-size:14px}#drop .dica b{font:700 14px Inter,system-ui,sans-serif;display:inline;color:var(--red)}
+#drop:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+#palco{position:relative;margin:0 auto;background:#000;border-radius:14px;overflow:hidden;width:min(100%,calc(72vh*var(--ar,.5625)))}
+#tela{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+#dot{position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:50%;background:var(--red);opacity:.15;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+#ver{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:4px 9px;font-size:13px;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.bar span{color:var(--mut);font-size:14px}
+.st{font-size:15px;color:var(--mut);margin:10px 0 6px}
+.st.err{color:var(--red)}
+progress{width:100%;height:8px;accent-color:var(--red)}
+#res video{width:min(100%,calc(60vh*var(--ar,.5625)));display:block;margin:0 auto;background:#000;border-radius:12px}
+#aviso{font-size:14px;color:var(--mut);margin-top:10px}
+footer{color:var(--mut);font-size:13px;padding:0 16px 32px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <h1>Head<span>Bop</span></h1>
+  <p>Manda uma foto: a cabeça balança no ritmo e o corpo fica parado. Escolhe o estilo, acerta o BPM da música e baixa o MP4 pro CapCut. Tudo roda no seu navegador, a foto não sai do seu aparelho.</p>
+</div></header>
+
+<main class="w">
+  <section class="pan" id="ctl" aria-label="Ajustes">
+    <h2>Estilo</h2>
+    <div class="chips" role="radiogroup" aria-label="Estilo">
+      <input type="radio" name="estilo" id="e-balanco" value="balanco" checked><label for="e-balanco">Balanço</label>
+      <input type="radio" name="estilo" id="e-aceno" value="aceno"><label for="e-aceno">Aceno</label>
+      <input type="radio" name="estilo" id="e-pulo" value="pulo"><label for="e-pulo">Pulo</label>
+      <input type="radio" name="estilo" id="e-doidao" value="doidao"><label for="e-doidao">Doidão</label>
+    </div>
+    <p class="nota" id="desc"></p>
+
+    <div class="f"><label for="bpm">Ritmo (BPM)</label><output id="o-bpm"></output>
+      <input type="range" id="bpm" min="60" max="200" step="1" value="100">
+      <button type="button" id="tap">Toque no ritmo</button>
+      <small>Toca no botão junto com a batida da música (uns 8 toques) e o BPM se acerta sozinho.</small></div>
+    <div class="f"><label for="forca">Força</label><output id="o-forca"></output>
+      <input type="range" id="forca" min="50" max="200" step="10" value="100"></div>
+    <div class="f"><label for="dur">Duração</label><output id="o-dur"></output>
+      <input type="range" id="dur" min="3" max="30" step="1" value="8"></div>
+
+    <h3>Formato</h3>
+    <div class="chips" role="radiogroup" aria-label="Formato">
+      <input type="radio" name="formato" id="f-vertical" value="vertical" checked><label for="f-vertical">Vertical 9:16</label>
+      <input type="radio" name="formato" id="f-original" value="original"><label for="f-original">Original</label>
+    </div>
+    <label class="ck"><input type="checkbox" id="zoomb" checked> Zoom na batida</label>
+
+    <h2 style="margin-top:18px">Impacto</h2>
+    <div class="f"><label for="impacto">Impacto</label><output id="o-impacto"></output>
+      <input type="range" id="impacto" min="0" max="100" step="5" value="60">
+      <small>Tremida, soco de zoom, giro, separação RGB e brilho na batida. 0% desliga.</small></div>
+    <h3>Impacto a cada</h3>
+    <div class="chips" role="radiogroup" aria-label="Impacto a cada">
+      <input type="radio" name="cada" id="c-1" value="1" checked><label for="c-1">1 batida</label>
+      <input type="radio" name="cada" id="c-2" value="2"><label for="c-2">2 batidas</label>
+      <input type="radio" name="cada" id="c-4" value="4"><label for="c-4">4 batidas</label>
+    </div>
+
+    <div class="f"><label for="fps">Quadros por segundo</label><output id="o-fps"></output>
+      <input type="range" id="fps" min="30" max="60" step="30" value="30"></div>
+    <label class="ck"><input type="checkbox" id="som"> Ouvir o ritmo na prévia</label>
+  </section>
+
+  <section aria-label="Foto e prévia">
+    <div id="drop" tabindex="0" role="button" aria-label="Escolher foto">
+      <b>Manda a foto aqui</b>
+      <p>ou toca pra escolher (JPG, PNG, WebP). Funciona melhor com o rosto de frente e a cabeça inteira na foto.</p>
+      <p class="dica">No celular, se abrir os Arquivos: toca no menu ☰ lá em cima e escolhe <b>Galeria</b> ou <b>Fotos</b>.</p>
+      <input type="file" id="arq" accept="image/*" class="hide">
+    </div>
+    <div id="area" class="hide">
+      <div id="palco"><canvas id="tela" aria-label="Prévia animada. Toque na cabeça se o recorte errar."></canvas><div id="dot"></div><div id="ver" class="hide">Recorte</div></div>
+      <div class="bar">
+        <button class="pri" id="gerar" disabled>Gerar vídeo</button>
+        <button id="trocar">Trocar foto</button>
+        <button id="mascara" aria-pressed="false">Ver recorte</button>
+      </div>
+      <p class="nota">Errou a cabeça (ou tem mais de uma pessoa)? Toca na cabeça certa na prévia.</p>
+    </div>
+    <p class="st" id="st"></p>
+    <progress id="pr" max="1" value="0" class="hide"></progress>
+    <div id="res" class="hide"></div>
+    <p id="aviso"></p>
+  </section>
+</main>
+<footer class="w">Dica: no CapCut, coloca a música e alinha a primeira batida dela com o começo do vídeo (a cabeça bate no quadro 0). O vídeo sai sem som. O recorte da cabeça usa o modelo de segmentação MediaPipe, do Google.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const MAXFOTO = 2048, SEG = 512;
+const NOMES = { balanco: 'Balanço', aceno: 'Aceno', pulo: 'Pulo', doidao: 'Doidão' };
+const DESC = {
+  balanco: 'A cabeça vai de um lado pro outro, trocando de lado a cada batida.',
+  aceno: 'Aquele "sim" com a cabeça: desce na batida e volta.',
+  pulo: 'A cabeça dá um pulinho pra cima em cada batida.',
+  doidao: 'Balanço forte com pancada e zoom. Pra drop pesado.'
+};
+const ARQS = [
+  ['mp/vision_wasm_internal.wasm', 11153617],
+  ['mp/selfie_multiclass_256x256.b64.txt', 21829116]   // o modelo vai em base64 (texto)
+];
+let S = null, foto = null, nomeFoto = 'foto', det = null, ocupado = false, dl = null, verMasc = false;
+let saida = null, t0 = performance.now(), ultimaBatida = -1, audio = null;
+
+// ---------- ajustes
+function ajustes() {
+  return {
+    estilo: document.querySelector('input[name=estilo]:checked').value,
+    bpm: +$('bpm').value, forca: +$('forca').value / 100, dur: +$('dur').value,
+    formato: document.querySelector('input[name=formato]:checked').value,
+    zoomBatida: $('zoomb').checked, fps: +$('fps').value,
+    impacto: +$('impacto').value / 100,
+    cada: +document.querySelector('input[name=cada]:checked').value
+  };
+}
+function mostrarAjustes() {
+  const a = ajustes();
+  $('o-bpm').textContent = a.bpm;
+  $('o-forca').textContent = Math.round(a.forca * 100) + '%';
+  $('o-dur').textContent = a.dur + ' s';
+  $('o-impacto').textContent = Math.round(a.impacto * 100) + '%';
+  $('o-fps').textContent = a.fps;
+  $('desc').textContent = DESC[a.estilo];
+  if (S) ajustarPalco();
+}
+
+// ---------- movimento (o mesmo do app HeadBop)
+const pancada = p => Math.exp(-5 * p) * (1 - Math.exp(-40 * p)) / 0.68;
+const fr = x => x - Math.floor(x);
+const sorteio = (n, k) => fr(Math.sin(n * 12.9898 + k * 78.233) * 43758.547) * 2 - 1;
+
+function pose(t, a) {
+  const b = t * a.bpm / 60, n = Math.floor(b), h = pancada(b - n), f = a.forca;
+  const lado = n % 2 === 0 ? -1 : 1, zoom = a.zoomBatida ? 1 + 0.035 * h : 1;
+  switch (a.estilo) {
+    case 'aceno': return { ang: 3 * f * lado * h, dy: 0.12 * f * h, esc: 1 - 0.03 * h, zoom };
+    case 'pulo': return { ang: 2 * f * lado * h, dy: -0.25 * f * h, esc: 1 + 0.04 * f * h, zoom };
+    case 'doidao': return { ang: 13 * f * Math.sin(Math.PI * b), dy: 0.09 * f * h, esc: 1 + 0.05 * f * h, zoom: a.zoomBatida ? 1 + 0.06 * h : 1 };
+    default: return { ang: 9 * f * Math.sin(Math.PI * b), dy: 0.02 * f * h, esc: 1, zoom };
+  }
+}
+function impacto(t, a) {
+  if (a.impacto <= 0) return null;
+  const b = t * a.bpm / 60, n = Math.floor(b);
+  if (n % a.cada !== 0) return null;
+  const p = b - n, h = pancada(p) * a.impacto;
+  if (h < 0.002) return null;
+  const vib = Math.sin(p * 60 / a.bpm * 2 * Math.PI * 18);
+  return {
+    dx: 0.03 * h * (sorteio(n, 1) * 0.5 + vib * 0.5),
+    dy: 0.03 * h * (sorteio(n, 2) * 0.5 - vib * 0.5),
+    giro: 2.5 * h * sorteio(n, 3), zoom: 1 + 0.12 * h, rgb: 0.014 * h, brilho: 0.22 * h
+  };
+}
+
+// ---------- desenho de um quadro
+function tamanhoSaida(a) {
+  if (a.formato === 'vertical') return [1080, 1920];
+  const k = Math.min(1, 1920 / Math.max(S.pw, S.ph));
+  return [Math.round(S.pw * k / 2) * 2, Math.round(S.ph * k / 2) * 2];
+}
+function matrizBase(W, H, a) {
+  if (a.formato === 'vertical') {
+    const s = Math.max(W / S.pw, H / S.ph);
+    const tx = Math.min(0, Math.max(W - S.pw * s, W / 2 - S.fcx * s));
+    const ty = Math.min(0, Math.max(H - S.ph * s, H * 0.38 - S.fcy * s));
+    return new DOMMatrix([s, 0, 0, s, tx, ty]);
+  }
+  return new DOMMatrix([W / S.pw, 0, 0, H / S.ph, 0, 0]);
+}
+function camadas(W, H) {
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const c = { W, H, f: mk(), ch: [mk(), mk(), mk()] };
+  c.fx = c.f.getContext('2d'); c.chx = c.ch.map(x => x.getContext('2d'));
+  return c;
+}
+function quadro(ctx, W, H, t, a, buf) {
+  let M = matrizBase(W, H, a);
+  const ps = pose(t, a);
+  if (ps.zoom !== 1) {
+    const q = M.transformPoint(new DOMPoint(S.fcx, S.fcy));
+    M = new DOMMatrix().translate(q.x, q.y).scale(ps.zoom).translate(-q.x, -q.y).multiply(M);
+  }
+  const im = impacto(t, a);
+  if (im) {
+    const th = Math.abs(im.giro) * Math.PI / 180, r = Math.max(W / H, H / W);
+    const z = Math.max(im.zoom, Math.cos(th) + r * Math.sin(th) + 2 * Math.max(Math.abs(im.dx), Math.abs(im.dy)));
+    M = new DOMMatrix().translate(W / 2 + im.dx * W, H / 2 + im.dy * H).rotate(im.giro).scale(z).translate(-W / 2, -H / 2).multiply(M);
+  }
+  const mc = M.translate(0, ps.dy * S.fh).translate(S.pivX, S.pivY).rotate(ps.ang).scale(ps.esc).translate(-S.pivX, -S.pivY).translate(S.cabX, S.cabY);
+  const sep = im ? im.rgb * W : 0, rgb = sep >= 0.75;
+  const c = rgb ? buf.fx : ctx;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.setTransform(M); c.drawImage(S.fundo, 0, 0);
+  c.setTransform(mc); c.drawImage(verMasc && ctx === $('tela').getContext('2d') ? S.cabVer : S.cab, 0, 0);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  if (rgb) {
+    // separação RGB: cada canal separado e deslocado, somados de volta
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const cores = ['#f00', '#0f0', '#00f'], desl = [sep, 0, -sep];
+    for (let k = 0; k < 3; k++) {
+      const x = buf.chx[k];
+      x.globalCompositeOperation = 'copy'; x.drawImage(buf.f, 0, 0);
+      x.globalCompositeOperation = 'multiply'; x.fillStyle = cores[k]; x.fillRect(0, 0, W, H);
+      x.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(buf.ch[k], desl[k], 0);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (im && im.brilho > 0.005) {
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(1, im.brilho * 1.1)})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+// ---------- prévia
+let pbuf = null;
+function ajustarPalco() {
+  const a = ajustes(), [W, H] = tamanhoSaida(a), tela = $('tela');
+  $('palco').style.setProperty('--ar', W / H);
+  document.documentElement.style.setProperty('--ar', W / H);
+  const css = $('palco').clientWidth || 360, dpr = Math.min(2, devicePixelRatio || 1);
+  const pw = Math.min(W, Math.round(css * dpr)), ph = Math.round(pw * H / W);
+  if (tela.width !== pw || tela.height !== ph) { tela.width = pw; tela.height = ph; pbuf = null; }
+}
+const roPalco = new ResizeObserver(() => S && ajustarPalco()); roPalco.observe($('palco'));
+
+function laco(agora) {
+  requestAnimationFrame(laco);
+  if (!S || ocupado) return;
+  const a = ajustes(), tela = $('tela'), W = tela.width, H = tela.height;
+  if (!pbuf || pbuf.W !== W || pbuf.H !== H) pbuf = camadas(W, H);
+  const t = ((agora - t0) / 1000) % a.dur;
+  quadro(tela.getContext('2d'), W, H, t, a, pbuf);
+  const b = t * a.bpm / 60, n = Math.floor(b);
+  $('dot').style.opacity = (0.15 + 0.85 * Math.min(1, pancada(b - n))).toFixed(2);
+  if (n !== ultimaBatida) { ultimaBatida = n; if ($('som').checked) clique(n % 4 === 0); }
+}
+requestAnimationFrame(laco);
+
+function clique(forte) {
+  try {
+    audio = audio || new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.frequency.value = forte ? 1500 : 1000;
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.07);
+  } catch (e) {}
+}
+
+// ---------- toque no ritmo
+let toques = [];
+$('tap').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  const agora = performance.now();
+  if (toques.length && agora - toques[toques.length - 1] > 2000) toques = [];
+  toques.push(agora); if (toques.length > 9) toques.shift();
+  const tap = $('tap'); tap.classList.add('bate'); setTimeout(() => tap.classList.remove('bate'), 90);
+  if (toques.length >= 2) {
+    const med = (toques[toques.length - 1] - toques[0]) / (toques.length - 1);
+    const bpm = Math.max(60, Math.min(200, Math.round(60000 / med)));
+    $('bpm').value = bpm; $('bpm').dispatchEvent(new Event('input', { bubbles: true }));
+    tap.textContent = `Toque no ritmo · ${bpm} BPM (${toques.length} toques)`;
+  } else tap.textContent = 'Continua tocando…';
+  t0 = agora; ultimaBatida = -1;   // a prévia bate junto com o seu toque
+});
+$('tap').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('tap').dispatchEvent(new PointerEvent('pointerdown')); } });
+
+// ---------- detector (MediaPipe, arquivos desta página)
+async function baixarComProgresso(prog) {
+  const total = ARQS.reduce((s, x) => s + x[1], 0), feitos = new Array(ARQS.length).fill(0), bufs = [];
+  await Promise.all(ARQS.map(async ([url], i) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('não consegui baixar o detector (' + r.status + ')');
+    const rd = r.body.getReader(), partes = [];
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      partes.push(value); feitos[i] += value.length;
+      prog(feitos.reduce((s, x) => s + x, 0), total);
+    }
+    bufs[i] = new Uint8Array(await new Blob(partes).arrayBuffer());
+  }));
+  return bufs;
+}
+async function carregarDetector() {
+  if (det) return det;
+  status('Baixando o detector de cabeça (uns 32 MB, só na primeira vez)…');
+  barra(0);
+  const mod = await import('./mp/vision_bundle.mjs');
+  const [wasm, modelo64] = await baixarComProgresso((f, t) => { barra(f / t); status(`Baixando o detector de cabeça: ${(f / 1048576).toFixed(0)} de ${(t / 1048576).toFixed(0)} MB…`); });
+  status('Preparando o detector…');
+  const bin = atob(new TextDecoder().decode(modelo64).trim()), modelo = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) modelo[i] = bin.charCodeAt(i);
+  const wasmUrl = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }));
+  const base = new URL('mp/', location.href).href;
+  const opcoes = { baseOptions: { modelAssetBuffer: modelo, delegate: 'CPU' }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false };
+  try {
+    det = await mod.ImageSegmenter.createFromOptions({ wasmLoaderPath: base + 'vision_wasm_internal.js', wasmBinaryPath: wasmUrl }, opcoes);
+  } catch (e) {
+    det = await mod.ImageSegmenter.createFromOptions({ wasmLoaderPath: base + 'vision_wasm_internal.js', wasmBinaryPath: base + 'vision_wasm_internal.wasm' }, opcoes);
+  }
+  return det;
+}
+// classes do modelo: 0 fundo, 1 cabelo, 2 pele do corpo, 3 pele do rosto, 4 roupa, 5 outros
+function segmentar(cv) {
+  const r = det.segment(cv), ms = r.confidenceMasks;
+  const out = { w: ms[0].width, h: ms[0].height, c: ms.map(m => m.getAsFloat32Array().slice()) };
+  if (r.close) r.close(); else ms.forEach(m => m.close());
+  return out;
+}
+function canvasDe(src, sx, sy, sw, sh, lado) {
+  const k = lado / Math.max(sw, sh), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  x.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return { c, k };
+}
+// regiões ligadas (vizinhos de 4); devolve rótulos e as regiões
+function regioes(bin, w, h) {
+  const lab = new Int32Array(w * h), regs = [], pilha = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!bin[i] || lab[i]) continue;
+    const id = regs.length + 1, r = { id, n: 0, x0: w, y0: h, x1: 0, y1: 0 };
+    lab[i] = id; pilha.push(i);
+    while (pilha.length) {
+      const j = pilha.pop(), x = j % w, y = (j - x) / w;
+      r.n++; if (x < r.x0) r.x0 = x; if (x > r.x1) r.x1 = x; if (y < r.y0) r.y0 = y; if (y > r.y1) r.y1 = y;
+      if (x > 0 && bin[j - 1] && !lab[j - 1]) { lab[j - 1] = id; pilha.push(j - 1); }
+      if (x < w - 1 && bin[j + 1] && !lab[j + 1]) { lab[j + 1] = id; pilha.push(j + 1); }
+      if (y > 0 && bin[j - w] && !lab[j - w]) { lab[j - w] = id; pilha.push(j - w); }
+      if (y < h - 1 && bin[j + w] && !lab[j + w]) { lab[j + w] = id; pilha.push(j + w); }
+    }
+    regs.push(r);
+  }
+  return { lab, regs };
+}
+// desfoque de caixa separável (2 passadas ≈ gaussiano), borda repetida
+function caixa(src, w, h, r) {
+  r = Math.max(1, Math.round(r));
+  let a = src, b = new Float32Array(w * h);
+  for (let it = 0; it < 2; it++) {
+    for (let y = 0; y < h; y++) {
+      const o = y * w; let s = 0;
+      for (let x = -r; x <= r; x++) s += a[o + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) {
+        b[o + x] = s / (2 * r + 1);
+        s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)];
+      }
+    }
+    const c = new Float32Array(w * h);
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let y = -r; y <= r; y++) s += b[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) {
+        c[y * w + x] = s / (2 * r + 1);
+        s += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x];
+      }
+    }
+    a = c;
+  }
+  return a;
+}
+const suave = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+function percentil(arr, q) { if (!arr.length) return 0; const s = Float32Array.from(arr).sort(); return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))]; }
+
+async function analisar(toque) {
+  await carregarDetector();
+  status('Procurando a cabeça…'); barra(null);
+  await new Promise(r => setTimeout(r, 30));
+  const pw = foto.width, ph = foto.height;
+
+  // 1) foto inteira: onde está a cabeça
+  let caixaCab;
+  {
+    const { c, k } = canvasDe(foto, 0, 0, pw, ph, SEG), m = segmentar(c), n = m.w * m.h;
+    const bin = new Uint8Array(n);
+    for (let i = 0; i < n; i++) bin[i] = m.c[1][i] + m.c[3][i] > 0.5 ? 1 : 0;
+    const { lab, regs } = regioes(bin, m.w, m.h);
+    const grandes = regs.filter(r => r.n > n * (toque ? 0.0001 : 0.0008));
+    const sx = pw / m.w, sy = ph / m.h;
+    let r = null;
+    if (toque) {
+      const tx = toque.x / sx, ty = toque.y / sy;
+      const dist = g => Math.hypot(Math.max(g.x0 - tx, 0, tx - g.x1), Math.max(g.y0 - ty, 0, ty - g.y1));
+      if (grandes.length) r = grandes.reduce((a, b) => dist(a) <= dist(b) ? a : b);
+      if (!r || dist(r) > Math.max(m.w, m.h) * 0.04) {
+        // nada perto do toque: olha de perto em volta do ponto tocado
+        const l = Math.min(pw, ph) * 0.07;
+        caixaCab = { x0: toque.x - l, y0: toque.y - l, x1: toque.x + l, y1: toque.y + l };
+        r = null;
+      }
+    } else if (grandes.length) r = grandes.reduce((a, b) => a.n >= b.n ? a : b);
+    if (r) caixaCab = { x0: r.x0 * sx, y0: r.y0 * sy, x1: (r.x1 + 1) * sx, y1: (r.y1 + 1) * sy };
+    if (!caixaCab) throw new Error('não achei nenhuma cabeça nessa foto. Tenta uma com o rosto mais visível.');
+    void lab; void k;
+  }
+
+  // 2) recorte em volta da cabeça, segmentado de novo com mais detalhe
+  const bw = caixaCab.x1 - caixaCab.x0, bh = caixaCab.y1 - caixaCab.y0;
+  const lado = 2.2 * Math.max(bw, bh), cx = (caixaCab.x0 + caixaCab.x1) / 2, cy = (caixaCab.y0 + caixaCab.y1) / 2 + 0.15 * bh;
+  const X0 = Math.max(0, Math.floor(cx - lado / 2)), Y0 = Math.max(0, Math.floor(cy - lado / 2));
+  const X1 = Math.min(pw, Math.ceil(cx + lado / 2)), Y1 = Math.min(ph, Math.ceil(cy + lado / 2));
+  const CW = X1 - X0, CH = Y1 - Y0;
+  const { c: c2, k: k2 } = canvasDe(foto, X0, Y0, CW, CH, SEG), m = segmentar(c2), w = m.w, h = m.h, n = w * h;
+  const P = new Float32Array(n), bin = new Uint8Array(n);
+  const bx0 = (caixaCab.x0 - X0) * k2, by0 = (caixaCab.y0 - Y0) * k2, bx1 = (caixaCab.x1 - X0) * k2, by1 = (caixaCab.y1 - Y0) * k2;
+  for (let i = 0; i < n; i++) P[i] = Math.min(1, m.c[1][i] + m.c[3][i]);
+  if (toque) {
+    // cabeça pequena ou desfocada vem com pouca certeza: reforça o que tem dentro da caixa
+    let mp = 0;
+    for (let y = Math.max(0, by0 | 0); y < Math.min(h, by1); y++) for (let x = Math.max(0, bx0 | 0); x < Math.min(w, bx1); x++) mp = Math.max(mp, P[y * w + x]);
+    if (mp > 0.15 && mp < 0.85) for (let i = 0; i < n; i++) P[i] = Math.min(1, P[i] * 0.85 / mp);
+  }
+  for (let i = 0; i < n; i++) bin[i] = P[i] > 0.5 ? 1 : 0;
+  const { lab, regs } = regioes(bin, w, h);
+  if (!regs.length) throw new Error('não consegui recortar a cabeça. Tenta outra foto.');
+  // fica com a região que mais cobre a caixa achada no passo 1
+  const dentro = new Map();
+  for (let y = Math.max(0, by0 | 0); y < Math.min(h, by1); y++) for (let x = Math.max(0, bx0 | 0); x < Math.min(w, bx1); x++) { const l = lab[y * w + x]; if (l) dentro.set(l, (dentro.get(l) || 0) + 1); }
+  let melhor = regs[0].id, mv = -1;
+  for (const [l, v] of dentro) if (v > mv) { mv = v; melhor = l; }
+  if (mv < 0) { if (toque) throw new Error('toca bem em cima do rosto.'); melhor = regs.reduce((a, b) => a.n >= b.n ? a : b).id; }
+  const perto = new Float32Array(n);
+  for (let i = 0; i < n; i++) perto[i] = lab[i] === melhor ? 1 : 0;
+  const pertoD = caixa(perto, w, h, Math.max(2, w * 0.012));
+  const alfa = new Float32Array(n);
+  for (let i = 0; i < n; i++) alfa[i] = suave(0.3, 0.7, P[i]) * (pertoD[i] > 0.02 ? 1 : 0);
+
+  // queixo, centro do rosto, altura do rosto
+  const ry = [], fxs = [], fys = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; if (lab[i] !== melhor) continue;
+    ry.push(y); if (m.c[3][i] > 0.5) { fxs.push(x); fys.push(y); }
+  }
+  const usaRosto = fxs.length > 30;
+  const xs = usaRosto ? fxs : (() => { const a = []; for (let i = 0; i < n; i++) if (lab[i] === melhor) a.push(i % w); return a; })();
+  const queixo = percentil(usaRosto ? fys : ry, 0.985), topo = percentil(ry, 0.01);
+  const mx = xs.reduce((s, x) => s + x, 0) / xs.length;
+  const my = usaRosto ? fys.reduce((s, y) => s + y, 0) / fys.length : (topo + queixo) / 2;
+
+  // máscara da cabeça na resolução da foto
+  const mc = document.createElement('canvas'); mc.width = w; mc.height = h;
+  const mi = mc.getContext('2d').createImageData(w, h);
+  for (let i = 0; i < n; i++) { mi.data[i * 4] = mi.data[i * 4 + 1] = mi.data[i * 4 + 2] = 255; mi.data[i * 4 + 3] = Math.round(alfa[i] * 255); }
+  mc.getContext('2d').putImageData(mi, 0, 0);
+  const cab = document.createElement('canvas'); cab.width = CW; cab.height = CH;
+  const cx2 = cab.getContext('2d'); cx2.imageSmoothingQuality = 'high';
+  cx2.drawImage(mc, 0, 0, CW, CH);
+  cx2.globalCompositeOperation = 'source-in'; cx2.drawImage(foto, X0, Y0, CW, CH, 0, 0, CW, CH);
+  const cabVer = document.createElement('canvas'); cabVer.width = CW; cabVer.height = CH;
+  { const v = cabVer.getContext('2d'); v.drawImage(cab, 0, 0); v.globalCompositeOperation = 'source-atop'; v.fillStyle = 'rgba(224,17,43,.45)'; v.fillRect(0, 0, CW, CH); }
+
+  // 3) fundo: preenche onde estava a cabeça (convolução normalizada em várias escalas)
+  const fk = Math.min(1, 180 / Math.max(w, h)), fw = Math.max(8, Math.round(w * fk)), fh2 = Math.max(8, Math.round(h * fk));
+  const fc = document.createElement('canvas'); fc.width = fw; fc.height = fh2;
+  const fx = fc.getContext('2d'); fx.imageSmoothingQuality = 'high'; fx.drawImage(foto, X0, Y0, CW, CH, 0, 0, fw, fh2);
+  const px = fx.getImageData(0, 0, fw, fh2), fn = fw * fh2;
+  const furo0 = new Float32Array(fn);
+  { const tmp = document.createElement('canvas'); tmp.width = fw; tmp.height = fh2; const t = tmp.getContext('2d'); t.drawImage(mc, 0, 0, fw, fh2); const d = t.getImageData(0, 0, fw, fh2).data; for (let i = 0; i < fn; i++) furo0[i] = d[i * 4 + 3] > 25 ? 1 : 0; }
+  const furoD = caixa(furo0, fw, fh2, Math.max(2, fw * 0.03));
+  const furo = new Float32Array(fn); for (let i = 0; i < fn; i++) furo[i] = furoD[i] > 0.01 ? 1 : 0;
+  const valido = new Float32Array(fn), ch = [0, 1, 2].map(() => new Float32Array(fn));
+  for (let i = 0; i < fn; i++) { valido[i] = 1 - furo[i]; for (let k = 0; k < 3; k++) ch[k][i] = px.data[i * 4 + k] * valido[i]; }
+  const raios = [Math.max(fw, fh2) * 0.3, Math.max(fw, fh2) * 0.12, Math.max(fw, fh2) * 0.05];
+  const cor = [0, 1, 2].map(() => new Float32Array(fn));
+  let media = [0, 0, 0], nv = 0;
+  for (let i = 0; i < fn; i++) if (valido[i]) { nv++; for (let k = 0; k < 3; k++) media[k] += px.data[i * 4 + k]; }
+  media = media.map(v => nv ? v / nv : 128);
+  raios.forEach((r, ri) => {
+    const wv = caixa(valido, fw, fh2, r), cs = ch.map(c => caixa(c, fw, fh2, r));
+    for (let i = 0; i < fn; i++) {
+      const a = ri === 0 ? 1 : suave(0.12, 0.5, wv[i]);
+      for (let k = 0; k < 3; k++) {
+        const v = wv[i] > 1e-4 ? cs[k][i] / wv[i] : media[k];
+        cor[k][i] = ri === 0 ? v : cor[k][i] * (1 - a) + v * a;
+      }
+    }
+  });
+  // o preenchimento só aparece onde estava a cabeça (com uma folga pequena); o resto do fundo é a foto original
+  const furoS = caixa(furo0, fw, fh2, Math.max(1, fw * 0.008));
+  for (let i = 0; i < fn; i++) {
+    px.data[i * 4] = cor[0][i]; px.data[i * 4 + 1] = cor[1][i]; px.data[i * 4 + 2] = cor[2][i];
+    px.data[i * 4 + 3] = Math.round(Math.min(1, furoS[i] * 2.5) * 255);
+  }
+  fx.putImageData(px, 0, 0);
+  const fundo = document.createElement('canvas'); fundo.width = pw; fundo.height = ph;
+  const fu = fundo.getContext('2d'); fu.drawImage(foto, 0, 0); fu.imageSmoothingQuality = 'high';
+  fu.drawImage(fc, X0, Y0, CW, CH);
+
+  const inv = 1 / k2;
+  S = {
+    pw, ph, fundo, cab, cabVer, cabX: X0, cabY: Y0,
+    fcx: X0 + mx * inv, fcy: Y0 + my * inv,
+    pivX: X0 + mx * inv, pivY: Y0 + queixo * inv,
+    fh: Math.max(10, (queixo - topo) * inv)
+  };
+}
+
+// ---------- foto
+async function abrirFoto(f) {
+  if (!f || ocupado) return;
+  if (!f.type.startsWith('image/') && !/\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name)) { status('Esse arquivo não é uma foto.', true); return; }
+  ocupado = true; limparResultado();
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const k = Math.min(1, MAXFOTO / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+    foto = c; nomeFoto = f.name.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_').slice(0, 40) || 'foto';
+    S = null;
+    await analisar(null);
+    mostrarArea();
+  } catch (e) {
+    status('Deu erro: ' + (e && e.message || e), true); barra(undefined);
+  }
+  ocupado = false; $('gerar').disabled = !S;
+}
+function mostrarArea() {
+  $('drop').classList.add('hide'); $('area').classList.remove('hide');
+  ajustarPalco(); t0 = performance.now(); ultimaBatida = -1;
+  status('Pronto! Ajusta o estilo e o ritmo e clica em Gerar vídeo.'); barra(undefined);
+}
+$('tela').addEventListener('click', async e => {
+  if (!S || ocupado) return;
+  const tela = $('tela'), r = tela.getBoundingClientRect(), a = ajustes();
+  const px = (e.clientX - r.left) / r.width * tela.width, py = (e.clientY - r.top) / r.height * tela.height;
+  const q = matrizBase(tela.width, tela.height, a).inverse().transformPoint(new DOMPoint(px, py));
+  const velho = S; ocupado = true;
+  try { await analisar({ x: q.x, y: q.y }); status('Recorte refeito nessa cabeça.'); barra(undefined); limparResultado(); }
+  catch (er) { S = velho; status('Não achei cabeça aí: ' + (er && er.message || er), true); barra(undefined); }
+  ocupado = false;
+});
+$('mascara').addEventListener('click', () => {
+  verMasc = !verMasc; $('mascara').setAttribute('aria-pressed', verMasc);
+  $('mascara').textContent = verMasc ? 'Esconder recorte' : 'Ver recorte';
+  $('ver').classList.toggle('hide', !verMasc);
+});
+
+// ---------- vídeo
+function status(t, erro) { $('st').textContent = t; $('st').classList.toggle('err', !!erro); }
+function barra(v) {
+  const p = $('pr');
+  if (v === undefined) { p.classList.add('hide'); return; }
+  p.classList.remove('hide');
+  if (v === null) p.removeAttribute('value'); else p.value = v;
+}
+function limparResultado() {
+  if (saida) URL.revokeObjectURL(saida.url);
+  saida = null; $('res').classList.add('hide'); $('res').replaceChildren();
+}
+async function codecH264(W, H, fps) {
+  if (!('VideoEncoder' in window)) return null;
+  for (const codec of ['avc1.640034', 'avc1.4d0034', 'avc1.42e034', 'avc1.640028']) {
+    try {
+      const cfg = { codec, width: W, height: H, bitrate: 12e6, framerate: fps, avc: { format: 'avc' } };
+      if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg;
+    } catch (e) {}
+  }
+  return null;
+}
+async function codificarMp4(cfg, W, H, fps, n, tela, desenhar, prog) {
+  const target = new Mp4Muxer.ArrayBufferTarget();
+  const muxer = new Mp4Muxer.Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: fps }, fastStart: 'in-memory' });
+  let erro = null;
+  const enc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => erro = e });
+  enc.configure(cfg);
+  for (let i = 0; i < n; i++) {
+    if (erro) throw erro;
+    desenhar(i);
+    const f = new VideoFrame(tela, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+    enc.encode(f, { keyFrame: i % fps === 0 }); f.close();
+    while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 4));
+    if (i % 4 === 0) { prog((i + 1) / n); await new Promise(r => setTimeout(r, 0)); }
+  }
+  await enc.flush(); enc.close();
+  if (erro) throw erro;
+  muxer.finalize();
+  return [new Blob([target.buffer], { type: 'video/mp4' }), 'mp4'];
+}
+async function gravarTempoReal(W, H, fps, n, tela, desenhar, prog) {
+  const tipos = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+  const tipo = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!tipo) throw new Error('este navegador não consegue gerar vídeo. Usa o Chrome ou o Edge.');
+  const stream = tela.captureStream(fps);
+  const rec = new MediaRecorder(stream, { mimeType: tipo, videoBitsPerSecond: 12e6 });
+  const partes = []; rec.ondataavailable = e => e.data.size && partes.push(e.data);
+  const fim = new Promise(r => rec.onstop = r);
+  desenhar(0); rec.start();
+  const ti = performance.now();
+  for (let i = 0; i < n; i++) {
+    desenhar(i);
+    await new Promise(r => setTimeout(r, Math.max(0, ti + (i + 1) * 1000 / fps - performance.now())));
+    prog((i + 1) / n);
+  }
+  rec.stop(); await fim; stream.getTracks().forEach(t => t.stop());
+  return [new Blob(partes, { type: tipo.split(';')[0] }), tipo.includes('mp4') ? 'mp4' : 'webm'];
+}
+async function gerar() {
+  if (!S || ocupado) return;
+  ocupado = true; $('gerar').disabled = true; limparResultado();
+  const a = ajustes(), [W, H] = tamanhoSaida(a), n = Math.round(a.dur * a.fps);
+  const tela = document.createElement('canvas'); tela.width = W; tela.height = H;
+  const ctx = tela.getContext('2d'), buf = camadas(W, H);
+  const vm = verMasc; verMasc = false;
+  const desenhar = i => quadro(ctx, W, H, i / a.fps, a, buf);
+  try {
+    status('Gerando o vídeo…'); barra(0);
+    const cfg = await codecH264(W, H, a.fps);
+    let blob, ext;
+    if (cfg && window.Mp4Muxer) [blob, ext] = await codificarMp4(cfg, W, H, a.fps, n, tela, desenhar, barra);
+    else { status('Gravando (este navegador não tem codificador rápido, leva o tempo do vídeo)…'); [blob, ext] = await gravarTempoReal(W, H, a.fps, n, tela, desenhar, barra); }
+    const nome = `${nomeFoto}_headbop_${a.estilo}_${a.bpm}bpm.${ext}`;
+    saida = { blob, nome, url: URL.createObjectURL(blob) };
+    mostrarResultado(a);
+  } catch (e) { status('Deu erro: ' + (e && e.message || e), true); }
+  verMasc = vm; barra(undefined); ocupado = false; $('gerar').disabled = false;
+}
+function mostrarResultado(a) {
+  const v = document.createElement('video');
+  Object.assign(v, { src: saida.url, controls: true, loop: true, autoplay: true, muted: true, playsInline: true });
+  const b = document.createElement('button'); b.className = 'pri'; b.type = 'button'; b.textContent = 'Baixar';
+  b.addEventListener('click', () => baixar(b)); if (!dl) b.classList.add('hide');
+  const info = document.createElement('span');
+  info.textContent = `${NOMES[a.estilo]} · ${a.bpm} BPM · ${a.dur} s · ${(saida.blob.size / 1048576).toFixed(1).replace('.', ',')} MB`;
+  const bar = document.createElement('div'); bar.className = 'bar'; bar.append(b, info);
+  const h = document.createElement('h2'); h.textContent = 'Seu vídeo'; h.style.marginTop = '18px';
+  $('res').replaceChildren(h, v, bar); $('res').classList.remove('hide');
+  status(dl ? 'Pronto! Confere e baixa.' : 'Pronto! Pra baixar, abre esta página no claude.ai pelo navegador.');
+}
+async function baixar(b) {
+  if (!dl || !saida) return;
+  b.disabled = true;
+  try { await dl.save({ filename: saida.nome, data: saida.blob }); status('Baixado: ' + saida.nome); }
+  catch (e) {
+    const cod = e && e.code;
+    status(cod === 'declined' ? 'Download cancelado.' : cod === 'host_unavailable' ? 'Esse app não salva arquivos. Abre esta página no navegador.' : cod === 'rate_limited' ? 'Espera um pouco e tenta de novo.' : 'Não deu pra baixar aqui.', true);
+  }
+  b.disabled = false;
+}
+
+// ---------- eventos
+document.querySelectorAll('#ctl input').forEach(e => e.addEventListener('input', () => { mostrarAjustes(); }));
+['bpm', 'dur'].forEach(id => $(id).addEventListener('change', () => { t0 = performance.now(); ultimaBatida = -1; }));
+const drop = $('drop'), arq = $('arq');
+drop.addEventListener('click', () => arq.click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); arq.click(); } });
+arq.addEventListener('change', () => { abrirFoto(arq.files[0]); arq.value = ''; });
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => abrirFoto(e.dataTransfer.files[0]));
+$('trocar').addEventListener('click', () => !ocupado && arq.click());
+$('gerar').addEventListener('click', gerar);
+
+mostrarAjustes();
+if (!window.Mp4Muxer) $('aviso').textContent = 'A biblioteca de MP4 não carregou; vou usar a gravação do navegador.';
+(async () => {
+  try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
+  if (!dl) $('aviso').textContent = 'Para baixar o vídeo, abra esta página no claude.ai pelo navegador. A prévia funciona aqui mesmo.';
+  else { $('aviso').textContent = ''; document.querySelectorAll('#res button.pri').forEach(b => b.classList.remove('hide')); }
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
