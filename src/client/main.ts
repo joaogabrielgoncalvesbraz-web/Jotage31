@@ -19,7 +19,7 @@ const coarse = matchMedia('(pointer:coarse)').matches;
 const opt = { q: ls.get('q') || 'auto', cam: (ls.get('cam') || 'auto') as any, guide: ls.get('guide') !== '0' };
 
 // ---------- renderizador ----------
-const gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const gl = (() => { try { return new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { const p = document.querySelector('.boot p'); if (p) p.textContent = 'Este navegador não conseguiu ligar o 3D. Abra no Chrome ou no Safari atualizado, com a aceleração gráfica ligada.'; throw e; } })();
 gl.shadowMap.type = THREE.PCFSoftShadowMap; let ratio = 1;
 let level = opt.q === 'baixa' ? 0 : opt.q === 'alta' ? 2 : coarse ? 1 : 2;
 function quality() { ratio = Math.min(devicePixelRatio || 1, [1, 1.6, 2][level]); gl.shadowMap.enabled = level > 0; stage.scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; }); resize(); }
