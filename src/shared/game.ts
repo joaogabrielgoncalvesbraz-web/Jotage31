@@ -17,7 +17,7 @@ export interface Player {
 export interface Client {
   id: number; seed: number; sp: boolean; look: ClientLook; cut: number; x: number; z: number; ang: number; st: CS; pat: number; max: number;
   path: [number, number][]; spot: number; seat: boolean; head: Head; start: number[]; target: number[]; needWash: boolean; wash: number;
-  prod: boolean; hasProd: boolean; owner: string; pay: number; tip: number; t: number; hands: Set<string>; q: number; say: number; coffee: boolean; ver: number;
+  prod: boolean; hasProd: boolean; owner: string; pay: number; tip: number; t: number; hands: Set<string>; aula: boolean; q: number; say: number; coffee: boolean; ver: number;
 }
 interface Station { client: number; tools: number; cape: boolean; dirty: number }
 interface Round { mode: Mode; arg: number; left: number; total: number; over: number; money: number; tips: number; cuts: number; perfect: number; q: number; lost: number; combo: number; best: number; spawn: number; n: number; guide: boolean }
@@ -91,7 +91,8 @@ export class Game {
       case 'acc': { const a = Math.floor(n(m[1], 0, ACCS.length - 1)); if (S.accs.includes(ACCS[a].id)) { p.acc = a; this.metaVer++; } return; }
       case 'emote': if (p.emoteT <= 0) { p.emoteT = 1.2; this.ev('emote', this.players.indexOf(p), Math.floor(n(m[1], 0, EMOTES.length - 1))); } return;
       case 'pause': if (this.phase === 'play') { this.paused = !!m[1]; this.metaVer++; this.ev(this.paused ? 'pause' : 'resume', p.name); } return;
-      case 'pcut': if (this.live && this.round.mode === 'livre') { const c = this.clients.find(c => c.spot === p.cut); if (c) this.resetPractice(c, Math.floor(n(m[1], 0, CUTS.length - 1))); } return;
+      case 'pcut': if (this.live && this.round.mode === 'livre') { const c = this.clients.find(c => c.spot === p.cut); if (c) { this.resetPractice(c, Math.floor(n(m[1], 0, CUTS.length - 1))); } } return;
+      case 'aulaP': if (this.live && this.round.mode === 'livre') { const c = this.clients.find(c => c.spot === p.cut); if (c) c.aula = !!m[1]; } return;
     }
     if (!boss) return;
     switch (m[0]) {
@@ -179,7 +180,7 @@ export class Game {
     const c: Client = {
       id: this.cid++, seed, sp: !!sp, look, cut, x: DOOR.x + .5, z: -1.5, ang: 0, st: CS.enter, pat: max, max, path: [], spot: -1, seat: false,
       head, start: [...head.len], target, needWash: !practice && look.wantsWash && this.idx('wash').length > 0, wash: 0, prod: !practice && look.wantsProd && this.idx('products').length > 0, hasProd: false,
-      owner: '', pay: 0, tip: 0, t: 0, hands: new Set(), q: 0, say: 3 + this.rand() * 8, coffee: false, ver: 1,
+      owner: '', pay: 0, tip: 0, t: 0, hands: new Set(), aula: false, q: 0, say: 3 + this.rand() * 8, coffee: false, ver: 1,
     };
     R.n++; this.clients.push(c);
     return c;
@@ -282,7 +283,7 @@ export class Game {
     const s = this.stations.get(p.cut), c = s && this.clients.find(c => c.id === s.client && c.st === CS.chair), tool = m[1] | 0, a = m[3];
     if (!s || !c || !s.cape || tool < 0 || tool > 4 || !(s.tools & (1 << tool)) || !Array.isArray(a)) return;
     const guard = clamp(m[2] | 0, 0, tool === 3 ? 1 : 8); let n = 0;
-    const [r, pw] = this.brush(p, tool), prot = p.ab > 0 && CHARS[p.char].id === 'nathanael' ? c.target : undefined;
+    const [r, pw] = this.brush(p, tool), prot = c.aula || (p.ab > 0 && CHARS[p.char].id === 'nathanael') ? c.target : undefined;
     for (let i = 0; i + 1 < a.length && i < 40; i += 2) {
       if (p.budget < 1 || !Number.isFinite(a[i]) || !Number.isFinite(a[i + 1])) break;
       p.budget--; n += applyStroke(c.head, tool, guard, a[i], clamp(a[i + 1], -90, 90), r, pw, prot);

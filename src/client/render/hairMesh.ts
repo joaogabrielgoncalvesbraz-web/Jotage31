@@ -23,7 +23,7 @@ export class HairShell {
     this.mesh = new THREE.Mesh(g, mat || new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); this.mesh.castShadow = true; this.mesh.frustumCulled = false;
   }
   paint(hair: string, skin: string, curly: number) { this.hair = hair; this.skin = skin; this.curly = curly; }
-  update(h: Head, guide?: number[]) {
+  update(h: Head, guide?: number[], focus?: Set<number>) {
     const { U, V } = this, F = field(h.len), G = guide ? guide : null, hc = new THREE.Color(this.hair), sk = new THREE.Color(this.skin), c = new THREE.Color(), messy = 1 - h.prep / 100, wet = h.wet / 100;
     const P = this.pos.array as Float32Array, C = this.col.array as Float32Array;
     for (let v = 0; v <= V; v++) {
@@ -43,7 +43,7 @@ export class HairShell {
         const i = (v * (U + 1) + u) * 3; P[i] = sn * k * R; P[i + 1] = y * R - hang * 1.5; P[i + 2] = cs * k * R - hang * .15;
         const a = Math.min(1, l / 2.4); c.copy(sk).lerp(hc, l < .05 ? 0 : .28 + a * .72);
         const st = 1 + (this.curly ? wob * .28 : wob * .34) * a; c.multiplyScalar(st * (1 - wet * .35));
-        if (G) { const near = (fr < .5 ? r : r + 1) * COLS + (ff < .5 ? c0 : c1); if (VALID[near]) { const d = h.len[near] - G[near]; if (d > 0) c.lerp(TOO_LONG, Math.min(.6, .3 + d * .07)); else if (d < 0) c.lerp(TOO_SHORT, .75); else c.lerp(OK, .42); } }
+        if (G) { const near = (fr < .5 ? r : r + 1) * COLS + (ff < .5 ? c0 : c1); if (VALID[near] && (!focus || focus.has(near))) { const d = h.len[near] - G[near]; if (d > 0) c.lerp(TOO_LONG, Math.min(.6, .3 + d * .07)); else if (d < 0) c.lerp(TOO_SHORT, .75); else c.lerp(OK, .42); } }
         C[i] = c.r; C[i + 1] = c.g; C[i + 2] = c.b;
       }
     }

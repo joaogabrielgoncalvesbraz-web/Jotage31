@@ -8,7 +8,7 @@ import { buildCarry, faceTexture } from './people';
 /** Cena de corte: cabeça grande, editável, com a ferramenta seguindo o dedo. */
 export class CutScene {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(26, 1, .1, 50); head = new THREE.Group(); private shell: HairShell; private skin: THREE.Mesh | null = null; private face: THREE.MeshLambertMaterial; private faces: THREE.Texture[] = []; private ring: THREE.Mesh; private tools: THREE.Mesh[]; private bits: THREE.InstancedMesh; private bit: { p: THREE.Vector3; v: THREE.Vector3; r: number; t: number }[] = []; private marks: THREE.Mesh[] = [];
-  yaw = 0; pitch = .1; tYaw = 0; tPitch = .1; h: Head = { len: [], fin: 0, prep: 0, wet: 0 }; target: number[] = []; guide = true; dirty = true; tool = 0; private hair = '#222'; private at: THREE.Vector3 | null = null; private atT = 0; private blink = 2; shift = 0;
+  yaw = 0; pitch = .1; tYaw = 0; tPitch = .1; h: Head = { len: [], fin: 0, prep: 0, wet: 0 }; target: number[] = []; guide = true; focus: Set<number> | undefined; dirty = true; tool = 0; private hair = '#222'; private at: THREE.Vector3 | null = null; private atT = 0; private blink = 2; shift = 0;
   constructor() {
     const s = this.scene; s.background = new THREE.Color('#2b3a63'); const d = new THREE.DirectionalLight(0xfff0da, 2.4); d.position.set(2.5, 4, 5); const d2 = new THREE.DirectionalLight(0x7fa7ff, .9); d2.position.set(-4, 1, -2); s.add(new THREE.HemisphereLight(0xffffff, 0x8a6a5a, 1.7), d, d2, this.head);
     // fundo: espelho com luzes e parede
@@ -46,7 +46,7 @@ export class CutScene {
   tick(dt: number, w: number, h: number, razor: boolean) {
     const portrait = h > w; this.cam.aspect = w / h; const need = portrait ? 1.62 / (w / h) : 2.05; this.cam.position.set(0, .1, Math.max(need, 1.95) / Math.tan(13 * Math.PI / 180)); this.cam.setViewOffset(w, h, 0, this.shift * h, w, h); this.cam.updateProjectionMatrix();
     const k = Math.min(1, dt * 11); this.yaw += (this.tYaw - this.yaw) * k; this.pitch += (this.tPitch - this.pitch) * k; this.head.rotation.set(this.pitch, this.yaw, 0, 'XYZ');
-    if (this.dirty) { this.dirty = false; this.shell.update(this.h, this.guide ? this.target : undefined); }
+    if (this.dirty) { this.dirty = false; this.shell.update(this.h, this.guide || this.focus ? this.target : undefined, this.focus); }
     this.atT -= dt; this.ring.visible = this.atT > 0; this.tools.forEach((m, i) => { m.visible = this.atT > 0 && i === this.tool; if (m.visible && i !== 3) m.position.y += Math.sin(performance.now() * .05) * .004; });
     this.marks.forEach((m, c) => { m.visible = razor && !(this.h.fin & (1 << c)); });
     this.blink -= dt; if (this.blink < 0) { this.blink = 3; this.face.map = this.faces[1]; } else if (this.blink < 2.88 && this.face.map !== this.faces[0]) this.face.map = this.faces[0];

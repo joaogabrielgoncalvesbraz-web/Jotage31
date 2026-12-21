@@ -24,3 +24,9 @@ test('trapaças são recusadas', () => {
   g.cmd('a', ['start', 'carreira', 0]); const x = g.players[0].x; g.cmd('a', ['i', 999, NaN, 1, 0]); g.tick(.033); assert.ok(Math.abs(g.players[0].x - x) < .3); g.cmd('a', ['k', 0, 0, [0, 80]]); g.cmd('a', ['f']); assert.equal(g.round.money, 0); g.cmd('a', ['i', 'x', {}, null]); g.cmd('a', null); g.cmd('a', ['put', 'chair', 3, 3, 0]); assert.equal(g.save.layout.filter(p => p[0] === 'chair').length, 2);
   assert.equal(cleanSave({ v: 1, money: 'x', layout: [['zzz', 1, 1, 0], ['chair', -4, 99, 7]] }).money, 100);
 });
+import { lesson, stepDone, DICAS, VALID, COLS, LAT } from '../dist/shared.mjs';
+test('as aulas dos 14 cortes levam ao corte certo, passo a passo', () => {
+  for (let c = 0; c < CUTS.length; c++) { assert.ok(DICAS[CUTS[c].id], CUTS[c].id); for (const seed of [1, 7, 42, 991, 5555]) { const t = targetFor(c, seed), h = startHead(c, seed), s0 = [...h.len], st = lesson(c, seed); assert.ok(st.length >= 3);
+    for (const s of st) { assert.ok(!/undefined|NaN/.test(s.title + s.text)); const pts = s.kind === 'cut' ? s.cells : Array.from({ length: 128 }, (_, i) => i).filter(i => VALID[i]); for (let r = 0; r < 9 && stepDone(s, h) < 1; r++) for (const i of pts) applyStroke(h, s.tool, s.guard, (i % COLS) * 22.5, LAT[(i / COLS) | 0], 17, 1, t); assert.equal(stepDone(s, h), 1, CUTS[c].id + ': ' + s.title); }
+    const q = scoreHead(h, t, s0, false, true); assert.ok(q.total > .97, CUTS[c].id + ' ' + q.total); } }
+});
