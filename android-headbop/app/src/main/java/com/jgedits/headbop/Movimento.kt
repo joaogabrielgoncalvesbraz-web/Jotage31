@@ -16,7 +16,14 @@ data class Ajustes(
     val formato: Formato = Formato.VERTICAL,
     val zoomBatida: Boolean = true,
     val fps: Int = 30,
+    val impacto: Float = 0.6f,    // 0 = sem impacto, 1 = maximo
+    val cadaImpacto: Int = 1,     // impacto a cada 1, 2 ou 4 batidas
 )
+
+/** Impacto na batida: tremida (em fracao da tela), giro, soco de zoom, separacao RGB e brilho. */
+data class Impacto(val dx: Float, val dy: Float, val giro: Float, val zoom: Float, val rgb: Float, val brilho: Float) {
+    val ativo get() = zoom != 1f || rgb > 0f || dx != 0f || dy != 0f
+}
 
 /** Pose da cabeca num instante: angulo (graus), descida (em alturas de rosto), escala, e zoom do quadro todo. */
 data class Pose(val ang: Float, val dy: Float, val esc: Float, val zoom: Float)
@@ -26,6 +33,32 @@ object Movimento {
     fun pancada(p: Float): Float {
         val v = exp(-p * 5f) * (1f - exp(-p * 40f))
         return v / 0.68f
+    }
+
+    private val NADA = Impacto(0f, 0f, 0f, 1f, 0f, 0f)
+
+    /** Numero "aleatorio" fixo para cada batida (mesmo resultado na previa e no video). */
+    private fun sorteio(n: Int, k: Int): Float {
+        val v = sin(n * 12.9898f + k * 78.233f) * 43758.547f
+        return (v - floor(v)) * 2f - 1f
+    }
+
+    fun impacto(t: Float, a: Ajustes): Impacto {
+        if (a.impacto <= 0f) return NADA
+        val b = t * a.bpm / 60f
+        val n = floor(b).toInt()
+        if (n % a.cadaImpacto.coerceAtLeast(1) != 0) return NADA
+        val h = pancada(b - n) * a.impacto
+        // tremida rapida: muda de direcao varias vezes e some junto com a pancada
+        val vib = sin((b - n) * 60f / a.bpm * 2f * PI.toFloat() * 18f)
+        return Impacto(
+            dx = 0.03f * h * (sorteio(n, 1) * 0.5f + vib * 0.5f),
+            dy = 0.03f * h * (sorteio(n, 2) * 0.5f - vib * 0.5f),
+            giro = 2.5f * h * sorteio(n, 3),
+            zoom = 1f + 0.12f * h,
+            rgb = 0.014f * h,
+            brilho = 0.22f * h,
+        )
     }
 
     fun pose(t: Float, a: Ajustes): Pose {

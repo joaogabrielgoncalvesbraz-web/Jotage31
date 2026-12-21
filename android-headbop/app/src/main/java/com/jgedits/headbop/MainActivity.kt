@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var bpmBarra: SeekBar
     private val estiloViews = HashMap<Estilo, TextView>()
     private val formatoViews = HashMap<Formato, TextView>()
+    private val cadaViews = HashMap<Int, TextView>()
     private val toques = ArrayList<Long>()
     private var analisando = false
 
@@ -205,6 +206,10 @@ class MainActivity : ComponentActivity() {
             buttonTintList = ColorStateList.valueOf(VERMELHO)
             setOnCheckedChangeListener { _, b -> aj = aj.copy(zoomBatida = b); salvar(); mostrar() }
         }, lp(topo = 8))
+        controle(p, "Impacto", 10, (aj.impacto * 10).roundToInt(), { if (it == 0) "desligado" else "${it * 10}%" }) {
+            aj = aj.copy(impacto = it / 10f) }
+        val cadas = listOf(1, 2, 4)
+        chips(p, "Impacto a cada", cadas.map { n -> (if (n == 1) "1 batida" else "$n batidas") to { aj = aj.copy(cadaImpacto = n) } }) { i, v -> cadaViews[cadas[i]] = v }
         return p
     }
 
@@ -224,6 +229,7 @@ class MainActivity : ComponentActivity() {
     private fun mostrar() {
         for ((e, c) in estiloViews) marcar(c, e == aj.estilo)
         for ((f, c) in formatoViews) marcar(c, f == aj.formato)
+        for ((n, c) in cadaViews) marcar(c, n == aj.cadaImpacto)
         previa.ajustes = aj
     }
     private fun marcar(c: TextView, sel: Boolean) {

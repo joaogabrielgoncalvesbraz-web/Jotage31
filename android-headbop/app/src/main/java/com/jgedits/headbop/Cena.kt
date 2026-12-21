@@ -4,9 +4,13 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.net.Uri
 import com.google.android.gms.tasks.Tasks
@@ -31,12 +35,14 @@ class Cena(
 fun Ajustes.json(): JSONObject = JSONObject().put("estilo", estilo.name).put("bpm", bpm.toDouble())
     .put("forca", forca.toDouble()).put("dur", dur.toDouble()).put("formato", formato.name)
     .put("zoomBatida", zoomBatida).put("fps", fps)
+    .put("impacto", impacto.toDouble()).put("cadaImpacto", cadaImpacto)
 
 fun ajustesDe(j: JSONObject) = Ajustes(
     runCatching { Estilo.valueOf(j.getString("estilo")) }.getOrDefault(Estilo.BALANCO),
     j.optDouble("bpm", 100.0).toFloat(), j.optDouble("forca", 1.0).toFloat(), j.optDouble("dur", 8.0).toFloat(),
     runCatching { Formato.valueOf(j.getString("formato")) }.getOrDefault(Formato.VERTICAL),
     j.optBoolean("zoomBatida", true), j.optInt("fps", 30),
+    j.optDouble("impacto", 0.6).toFloat(), j.optInt("cadaImpacto", 1),
 )
 
 class SemRosto : Exception("Não achei um rosto nessa foto. Tenta uma foto com o rosto de frente e bem visível.")
@@ -230,13 +236,46 @@ object Render {
             val pts = floatArrayOf(c.rosto.centerX(), c.rosto.centerY()); base.mapPoints(pts)
             base.postScale(pose.zoom, pose.zoom, pts[0], pts[1])
         }
-        cv.drawColor(Color.BLACK)
-        cv.drawBitmap(c.fundo, base, pintura)
+        val imp = Movimento.impacto(t, a)
+        if (imp.ativo) {
+            base.postScale(imp.zoom, imp.zoom, W / 2f, H / 2f)
+            base.postRotate(imp.giro, W / 2f, H / 2f)
+            base.postTranslate(imp.dx * W, imp.dy * H)
+        }
         mc.set(base)
         mc.preTranslate(0f, pose.dy * c.alturaRosto)
         mc.preRotate(pose.ang, c.pivX, c.pivY)
         mc.preScale(pose.esc, pose.esc, c.pivX, c.pivY)
         mc.preTranslate(c.cabX.toFloat(), c.cabY.toFloat())
-        cv.drawBitmap(c.cabeca, mc, pintura)
+
+        val filtroAntes = pintura.colorFilter
+        if (imp.brilho > 0.005f) pintura.colorFilter = ColorMatrixColorFilter(brilho(imp.brilho))
+        cv.drawColor(Color.BLACK)
+        val sep = imp.rgb * W
+        if (sep < 0.75f) {
+            cv.drawBitmap(c.fundo, base, pintura); cv.drawBitmap(c.cabeca, mc, pintura)
+        } else {
+            // separacao RGB: desenha a cena 3 vezes, cada vez so um canal, deslocado, somando
+            for ((k, desl) in listOf(0 to sep, 1 to 0f, 2 to -sep)) {
+                cv.saveLayer(null, CANAIS[k])
+                cv.translate(desl, 0f)
+                cv.drawBitmap(c.fundo, base, pintura); cv.drawBitmap(c.cabeca, mc, pintura)
+                cv.restore()
+            }
+        }
+        pintura.colorFilter = filtroAntes
+    }
+
+    private fun brilho(v: Float) = ColorMatrix().apply {
+        val k = 1f + v; val o = 18f * v   // mais claro e com mais contraste por um instante
+        set(floatArrayOf(k, 0f, 0f, 0f, o, 0f, k, 0f, 0f, o, 0f, 0f, k, 0f, o, 0f, 0f, 0f, 1f, 0f))
+    }
+
+    private val CANAIS = (0..2).map { ch ->
+        Paint().apply {
+            val m = FloatArray(20); m[ch * 5 + ch] = 1f; m[18] = 1f
+            colorFilter = ColorMatrixColorFilter(ColorMatrix(m))
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.ADD)
+        }
     }
 }
