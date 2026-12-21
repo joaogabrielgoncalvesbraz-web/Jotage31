@@ -78,7 +78,13 @@ Para mudar preços, atributos ou criar móveis e missões, mexa só em `src/shar
 - A conta é anônima: o aparelho guarda uma chave e o banco guarda só o hash. Limpar os dados do navegador perde a conta.
 - Há limite de mensagens, de salas e de tentativas de código por endereço.
 
-## Duas formas de multiplayer
+## Site grátis no GitHub Pages (sem servidor)
+
+`npm run build` gera `dist/public`, que é o conteúdo da branch `gh-pages`. Nesse modo os aparelhos se ligam direto por WebRTC e o progresso fica no navegador de cada um.
+
+## Três formas de multiplayer
+
+- **GitHub Pages**: direto entre os aparelhos (`src/client/net/p2p.ts`), apresentados pelo serviço público do PeerJS. O aparelho do anfitrião roda a partida.
 
 - **Servidor Node** (este projeto): a simulação roda no servidor. Se o anfitrião cair, a partida continua.
 - **Página publicada no Claude**: a simulação roda no aparelho do anfitrião e viaja pelo canal em tempo real da página. Se o anfitrião fechar o jogo, a sala acaba.

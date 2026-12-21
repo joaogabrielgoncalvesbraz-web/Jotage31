@@ -9,6 +9,7 @@
 import { Game } from '../../shared/game';
 import { Dyn, Section, SNAP, TICK, cleanCode, makeCode } from '../../shared/protocol';
 import { Save, cleanSave, newSave } from '../../shared/save';
+import { P2PRoom } from './p2p';
 
 export class Store {
   dyn: Dyn | null = null; prev: Dyn | null = null; at = 0; ver = new Map<string, number>(); val = new Map<string, any>();
@@ -200,27 +201,29 @@ export class Server implements Session {
 
 // ---------- porta de entrada ----------
 export class Lobby {
-  saves = new Saves(); server = false; channel: any = null; ready: Promise<void>;
+  saves = new Saves(); server = false; p2p = false; channel: any = null; ready: Promise<void>;
   constructor() { this.ready = this.detect(); }
   private async detect() {
     const cl = (window as any).claude;
     if (cl?.use) { this.channel = await Promise.race([cl.use('room').catch(() => null), new Promise(r => setTimeout(() => r(null), 15000))]); await Promise.race([this.saves.ready, new Promise(r => setTimeout(r, 8000))]); }
-    else this.server = await Server.probe();
+    else { this.server = await Server.probe(); this.p2p = !this.server && typeof RTCPeerConnection !== 'undefined'; }
   }
-  get online() { return this.server || !!this.channel; }
+  get online() { return this.server || this.p2p || !!this.channel; }
   solo(name: string): Session { return new Solo(this.saves, name); }
   async create(name: string): Promise<Session | string> {
     await this.ready;
     if (this.server) { const s = new Server(), e = await s.open({ t: 'create', name }); if (e) return e; lastRoom.set(s.code); return s; }
-    if (!this.channel) return 'O multiplayer não está disponível aqui.';
     const code = makeCode(() => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
+    if (this.p2p) { try { return new ChannelHost(this.saves, name, await P2PRoom.open(code, true), code); } catch { return 'Não consegui abrir a sala. Confira a internet e tente de novo.'; } }
+    if (!this.channel) return 'O multiplayer não está disponível aqui.';
     try { return new ChannelHost(this.saves, name, await this.channel.join('nb-' + code.toLowerCase()), code); } catch { return 'Não consegui abrir a sala. Confira a internet e tente de novo.'; }
   }
   async join(raw: string, name: string): Promise<Session | string> {
     const code = cleanCode(raw); if (code.length !== 5) return 'O código tem 5 letras ou números.'; await this.ready;
     if (this.server) { const s = new Server(), e = await s.open({ t: 'join', name, code }); if (e) return e; lastRoom.set(code); return s; }
-    if (!this.channel) return 'O multiplayer não está disponível aqui.';
-    try { const r = await this.channel.join('nb-' + code.toLowerCase()); return await new Promise(res => { const g: ChannelGuest = new ChannelGuest(r, code, name, e => { if (!e) lastRoom.set(code); res(e || g); }); }); } catch { return 'Não consegui entrar na sala. Confira a internet e tente de novo.'; }
+    if (!this.channel && !this.p2p) return 'O multiplayer não está disponível aqui.';
+    let r: any; try { r = this.p2p ? await P2PRoom.open(code, false) : null; } catch (e: any) { return e?.type === 'peer-unavailable' ? 'Sala não encontrada. Confira o código e se o anfitrião está com o jogo aberto.' : 'Não consegui ligar os aparelhos. Tente os dois no mesmo Wi-Fi.'; }
+    try { r ||= await this.channel.join('nb-' + code.toLowerCase()); return await new Promise(res => { const g: ChannelGuest = new ChannelGuest(r, code, name, e => { if (!e) lastRoom.set(code); res(e || g); }); }); } catch { return 'Não consegui entrar na sala. Confira a internet e tente de novo.'; }
   }
 }
 export { newSave };
